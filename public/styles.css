@@ -2,14 +2,14 @@
 
 @font-face {
   font-family: "Bricolage Grotesque";
-  src: url("/fonts/bricolage.woff") format("woff");
+  src: url("/fonts/bricolage.woff2") format("woff2"), url("/fonts/bricolage.woff") format("woff");
   font-weight: 400 800;
   font-stretch: 75% 100%;
   font-display: swap;
 }
 @font-face {
   font-family: "IBM Plex Mono";
-  src: url("/fonts/plexmono-500.woff") format("woff");
+  src: url("/fonts/plexmono-500.woff2") format("woff2"), url("/fonts/plexmono-500.woff") format("woff");
   font-weight: 500;
   font-display: swap;
 }
@@ -309,7 +309,9 @@ img, video { display: block; max-width: 100%; }
 .part-swarm { grid-column: 5 / 7; grid-row: 2; --rot: -1.6deg; --tape-rot: 2deg; }
 .part-ysidra { grid-column: 1 / 4; grid-row: 3; --rot: -0.8deg; --tape-rot: -1deg; }
 .part-spectra-app { grid-column: 4 / 7; grid-row: 3; --rot: 1.2deg; --tape-rot: -1.5deg; }
-.part-motion { grid-column: 2 / 6; grid-row: 4; --rot: -1deg; --tape-rot: 2deg; }
+.part-motion { grid-column: 1 / 5; grid-row: 4; --rot: -1deg; --tape-rot: 2deg; }
+.part-grid { grid-column: 5 / 7; grid-row: 4 / 6; --rot: 1.6deg; --tape-rot: -2deg; padding: 0 14%; }
+.part-scripture { grid-column: 2 / 5; grid-row: 5; --rot: -0.6deg; --tape-rot: 1.5deg; }
 
 /* Browser frame (SpectraXpress) */
 .part-media.browser { background: #0b0b0c; border: 1px solid #2a2a2e; }
@@ -475,6 +477,9 @@ img, video { display: block; max-width: 100%; }
 .case-wide-fig figcaption { margin-top: 10px; font-size: 0.95rem; color: var(--muted-paper); max-width: 60ch; }
 .case-copy .calc { margin-top: 26px; }
 .robo-cta { margin: 6px 0 26px !important; }
+.part-media.phone.dark { background: #0d0e0b; border-color: #0d0e0b; }
+.phones { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.phones img { border: 6px solid #101010; border-radius: 22px; background: #101010; height: auto; max-height: none; aspect-ratio: 585 / 1266; object-fit: cover; }
 .studies { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; align-items: end; margin-top: 6px; }
 .studies figure { margin: 0; }
 .studies video { width: 100%; border-radius: 10px; background: #0b0b0b; }
@@ -500,8 +505,9 @@ img, video { display: block; max-width: 100%; }
 /* ---------- Responsive ---------- */
 @media (max-width: 999px) {
   .parts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 28px; }
-  .part-pulse, .part-nepa, .part-spectra, .part-swarm, .part-ysidra, .part-spectra-app, .part-motion { grid-column: auto; grid-row: auto; }
-  .part-ysidra, .part-spectra-app, .part-motion { grid-column: 1 / -1; }
+  .part-pulse, .part-nepa, .part-spectra, .part-swarm, .part-ysidra, .part-spectra-app, .part-motion, .part-grid, .part-scripture { grid-column: auto; grid-row: auto; }
+  .part-ysidra, .part-spectra-app, .part-motion, .part-scripture { grid-column: 1 / -1; }
+  .part-grid { padding: 0 8%; }
   .part-nepa { padding: 0 8%; }
   .robo-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .robo-mount { min-height: 240px; }
@@ -521,6 +527,7 @@ img, video { display: block; max-width: 100%; }
   .part { --rot: 0deg !important; }
   .part-pulse { padding: 0 14%; }
   .part-nepa { padding: 0 18%; }
+  .part-grid { padding: 0 18%; }
   .bin-list li, .jobs li, .specs div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .with-list { grid-template-columns: minmax(0, 1fr); }
   .btn { width: 100%; }
