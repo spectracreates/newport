@@ -2,7 +2,6 @@
  * Workbench interactions:
  * 1. Rulers printed along the cutting mat.
  * 2. The robot arm: a two-link arm solved with inverse kinematics every frame.
- *    Hero: follows the pointer (idles when there is none); click or tap to grab.
  *    Bench: reaches for the project you hover or focus. Folds away elsewhere.
  * 3. Project dialogs, the pricing calculator, and video housekeeping.
  */
@@ -28,7 +27,7 @@
   }
 
   /* ---------- 2. Robot arm ---------- */
-  var svg = $(".arm"), hero = $(".hero"), bench = $(".bench"), robo = $(".robotics"), mount = $(".robo-mount");
+  var svg = $(".arm"), hero = $(".stage"), bench = $(".bench"), robo = $(".robotics"), mount = $(".robo-mount");
   var reads = { shoulder: $('[data-read="shoulder"]'), elbow: $('[data-read="elbow"]'), reach: $('[data-read="reach"]') };
   var NS = "http://www.w3.org/2000/svg";
   var parts = $$(".part[data-case]");
@@ -81,7 +80,7 @@
   var A = null, S = null; // arm and its shadow
   var geo = { scale: 1, L1: 300, L2: 280, baseL: 300, mult: 1 };
   var state = {
-    mode: "hero",               // hero | bench | away
+    mode: "away",               // hero | bench | away
     base: { x: 0, y: 0 }, baseV: { x: 0, y: 0 },
     tip: { x: 0, y: 0 }, tipV: { x: 0, y: 0 },
     target: { x: 0, y: 0 },
@@ -278,12 +277,10 @@
   }
 
   function staticPose() {
-    // Reduced motion: one still pose in the hero, pointing at the headline.
+    // Reduced motion: no moving arm.
     stop();
-    state.base = baseFor("hero");
-    var h = $("#hero-title").getBoundingClientRect();
-    state.tip = { x: Math.min(h.right + 30, state.base.x - geo.L1 * 0.4), y: h.top + h.height * 0.35 };
-    render();
+    svg.setAttribute("hidden", "");
+    svg.style.display = "none";
   }
 
   function setMode(m) {
@@ -307,15 +304,15 @@
     S = buildArm(shadowRoot, true);
     A = buildArm(bodyRoot, false);
     sizeArm();
-    state.base = baseFor("hero");
-    state.tip = idleTarget(state.base, 0);
+    state.base = baseFor("away");
+    state.tip = restTarget(state.base);
 
     // Which part of the page are we on?
     var vis = { hero: 0, bench: 0, robo: 0 };
     if ("IntersectionObserver" in window) {
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) { vis[e.target === hero ? "hero" : e.target === robo ? "robo" : "bench"] = e.intersectionRatio; });
-        var m = vis.hero > 0.35 ? "hero" : vis.robo > 0.45 ? "robo" : (vis.bench > 0.12 && fine.matches && !geo.small) ? "bench" : "away";
+        var m = vis.robo > 0.45 ? "robo" : (vis.bench > 0.12 && fine.matches && !geo.small) ? "bench" : "away";
         setMode(m);
         // Stop drawing entirely once the arm has folded away and nothing is in view.
         if (m === "away" && vis.hero === 0 && vis.bench === 0 && vis.robo === 0) { setTimeout(function () { if (state.mode === "away") stop(); }, 900); }

@@ -3,24 +3,25 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Oluwayomi Marvellous | Creative Technologist, Lagos</title>
-    <meta name="description" content="Creative technologist in Lagos. Motion graphics, web apps, backends, AI automation and IT. Next: robotics." />
-    <meta name="theme-color" content="#18513F" />
+    <title>Oluwayomi Marvellous | Operations and Creative Developer, Lagos</title>
+    <meta name="description" content="I run operations in Lagos and build the systems, AI agents and web apps behind them. Step into my 3D workshop." />
+    <meta name="theme-color" content="#0F2C33" />
 
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://devmarvel.vercel.app/" />
-    <meta property="og:title" content="Oluwayomi Marvellous | Creative Technologist" />
-    <meta property="og:description" content="I design it, animate it, build it. Next: robots." />
+    <meta property="og:title" content="Oluwayomi Marvellous | Operations and Creative Developer" />
+    <meta property="og:description" content="I build things that keep running. Step into my 3D Lagos workshop." />
     <meta property="og:image" content="https://devmarvel.vercel.app/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Oluwayomi Marvellous | Creative Technologist" />
-    <meta name="twitter:description" content="I design it, animate it, build it. Next: robots." />
+    <meta name="twitter:title" content="Oluwayomi Marvellous | Operations and Creative Developer" />
+    <meta name="twitter:description" content="I build things that keep running. Step into my 3D Lagos workshop." />
     <meta name="twitter:image" content="https://devmarvel.vercel.app/og.png" />
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/styles.css" />
     <script src="/app.js" defer></script>
+    <script src="/world.js" defer></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -47,20 +48,72 @@
     </svg>
 
     <main id="main">
-      <section class="hero mat" id="top" aria-labelledby="hero-title">
-        <div class="ruler ruler-x" aria-hidden="true"></div>
-        <div class="ruler ruler-y" aria-hidden="true"></div>
-        <div class="hero-inner">
-          <h1 id="hero-title" class="display">I design it, animate it, build it. Next: robots.</h1>
-          <p class="lede">
-            I’m Oluwayomi Marvellous, a creative technologist in Lagos.
-            Motion graphics, web apps, backends, AI automation and IT, all from one bench.
-          </p>
-          <div class="actions">
-            <a class="btn btn-primary" href="#bench">See what I’ve built</a>
-            <a class="btn btn-line" href="mailto:oladejimarvel@gmail.com">Email me</a>
+      <section class="stage" id="top" aria-labelledby="hero-title">
+        <div class="track" aria-hidden="true"><div class="world"><canvas></canvas></div></div>
+        <div class="track over"><button id="light" class="power" type="button" hidden>Take the light</button></div>
+        <div class="beat opening">
+          <div class="hello">
+            <h1 id="hero-title" class="display">I build things that keep running.</h1>
+            <p class="lede">I’m Oluwayomi Marvellous. I run operations in Lagos, then I build the systems, AI agents and web apps behind them. Come into the workshop.</p>
+            <div class="actions">
+              <a class="btn btn-primary" href="#bench">See all projects</a>
+              <a class="btn btn-line" href="mailto:oladejimarvel@gmail.com">Email me</a>
+            </div>
           </div>
-          <p class="hint" aria-hidden="true"><span class="hint-fine">The arm follows your cursor. Click to make it grab.</span><span class="hint-touch">Tap the mat and the arm will reach for it.</span></p>
+        </div>
+        <article class="beat project" data-img="/media/monday-boards.webp" data-ar="1.6">
+          <div class="panel">
+            <span class="tape">SURVIVE MONDAY</span>
+            <h2>Same people, same bad luck, different system.</h2>
+            <p>Wreck a working day and watch two companies cope. One runs on a group chat, the other on a shared system.</p>
+            <p class="panel-links"><a class="btn btn-ink" href="/survive-monday/">Ruin a Monday</a><button type="button" class="more" data-open="monday" aria-haspopup="dialog">How it works</button></p>
+          </div>
+        </article>
+        <article class="beat project" data-img="/media/blackbox-card.webp" data-ar="1.6">
+          <div class="panel">
+            <span class="tape">AGENT BLACK BOX</span>
+            <h2>Find the step where the AI agent went wrong.</h2>
+            <p>A flight recorder for software agents. Rewind to the mistake, change it, and watch the outcome change.</p>
+            <p class="panel-links"><a class="btn btn-ink" href="/agent-black-box/">Open the box</a><button type="button" class="more" data-open="blackbox" aria-haspopup="dialog">How it works</button></p>
+          </div>
+        </article>
+        <article class="beat project" data-img="/media/bank-card.webp" data-ar="1.6">
+          <div class="panel">
+            <span class="tape">BREAK MY BANK</span>
+            <h2>Attack it. Then count the money.</h2>
+            <p>Pull the plug, cut the network, double-tap Send. One bank loses money. The other never does.</p>
+            <p class="panel-links"><a class="btn btn-ink" href="/break-my-bank/">Break the bank</a><button type="button" class="more" data-open="bank" aria-haspopup="dialog">How it works</button></p>
+          </div>
+        </article>
+        <article class="beat project" data-img="/media/upnepa-phone.webp" data-ar="0.462">
+          <div class="panel">
+            <span class="tape">UP NEPA</span>
+            <h2>Know if there’s light before you reach house.</h2>
+            <p>Neighbours report the power, and the app turns their taps into a live status for 139 parts of Lagos.</p>
+            <p class="panel-links"><a class="btn btn-ink" href="https://upnepa-tau.vercel.app/" target="_blank" rel="noreferrer">Open Up NEPA</a><button type="button" class="more" data-open="nepa" aria-haspopup="dialog">How it works</button></p>
+          </div>
+        </article>
+        <article class="beat project" data-img="/media/swarm-card.webp" data-ar="1.351">
+          <div class="panel">
+            <span class="tape">FLOOD SWARM</span>
+            <h2>A flood map for responders, built without GPS.</h2>
+            <p>A simulated drone and two ground robots map a flooded street together and find a safe way through.</p>
+            <p class="panel-links"><a class="btn btn-ink" href="https://github.com/spectracreates/lagos-floodmap-swarm" target="_blank" rel="noreferrer">See the code</a><button type="button" class="more" data-open="swarm" aria-haspopup="dialog">How it works</button></p>
+          </div>
+        </article>
+        <article class="beat project" data-img="/media/spectra-desk.webp" data-ar="1.6">
+          <div class="panel">
+            <span class="tape">SPECTRAXPRESS</span>
+            <h2>eBay gadgets to Nigeria, one honest price.</h2>
+            <p>Live listings, one naira price with shipping included, and tracking to your door. Launching soon.</p>
+            <p class="panel-links"><a class="btn btn-ink" href="https://github.com/spectracreates/SpectraXpress" target="_blank" rel="noreferrer">See the code</a><button type="button" class="more" data-open="spectra" aria-haspopup="dialog">How it works</button></p>
+          </div>
+        </article>
+        <div class="beat closing">
+          <div class="hello">
+            <h2 class="display display-md">There’s more on the bench.</h2>
+            <div class="actions"><a class="btn btn-primary" href="#bench">See all projects</a><a class="btn btn-line" href="#contact">Work with me</a></div>
+          </div>
         </div>
       </section>
 
@@ -68,7 +121,7 @@
         <div class="wrap">
           <div class="bench-head">
             <h2 id="bench-title" class="title">On the bench</h2>
-            <p>Things I’ve built lately. Pick one up to see how it works.</p>
+            <p>Everything I’ve built lately. Pick one up to see how it works.</p>
           </div>
 
           <div class="parts">

@@ -544,3 +544,43 @@ img, video { display: block; max-width: 100%; }
   .part.lift, .part:focus-visible { transform: rotate(var(--rot, 0deg)); }
   .case[open] { animation: none; }
 }
+
+/* ---------- The 3D workshop ---------- */
+.stage { position: relative; background: #0f2c33; color: var(--paper); }
+.track { position: absolute; inset: 0; }
+.track.over { z-index: 6; pointer-events: none; }
+.world { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.world canvas { display: block; width: 100%; height: 100%; }
+.beat { position: relative; min-height: 150vh; display: grid; align-items: center; max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter); pointer-events: none; }
+.beat > * { pointer-events: auto; }
+.beat.opening { min-height: 100vh; min-height: 100svh; margin-bottom: 40vh; }
+.beat.closing { min-height: 120vh; align-items: center; }
+.hello { max-width: 33rem; }
+.hello .lede { max-width: 30rem; margin: 18px 0 26px; }
+.stage .display { max-width: 11ch; }
+.closing .display { max-width: 14ch; margin-bottom: 24px; }
+.panel { width: min(400px, 100%); background: var(--paper); color: var(--ink); border-radius: var(--radius); padding: 30px 28px 26px; position: relative; }
+.panel .tape { position: absolute; top: -14px; left: 20px; }
+.panel h2 { font-size: 1.85rem; line-height: 1.08; font-weight: 800; font-stretch: 85%; letter-spacing: -0.02em; margin: 6px 0 12px; text-wrap: balance; }
+.panel p { margin: 0; font-size: 1.06rem; line-height: 1.5; }
+.panel-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 20px !important; }
+.more { background: none; border: 0; padding: 12px 0; font: 600 1rem/1.2 var(--sans); color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; cursor: pointer; min-height: 44px; }
+.power { position: sticky; pointer-events: auto; top: calc(100vh - 76px); top: calc(100svh - 76px); display: block; margin: 0 24px 0 auto; height: 48px; padding: 0 18px; border-radius: 999px; border: 2px solid var(--paper); background: #121212; color: var(--paper); font: 700 1rem/1 var(--sans); cursor: pointer; transition: transform 130ms var(--ease-out), background-color 130ms var(--ease-out); }
+.power[hidden] { display: none; }
+.power:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .power:hover { background: var(--orange); color: var(--ink); border-color: var(--orange); } }
+.no-world .world { background: url("/media/workshop.webp") center / cover; }
+.no-world .beat.project { min-height: 0; padding-block: 48px; }
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .beat { align-items: end; padding-bottom: 92px; }
+  .beat.opening { align-items: start; padding-top: 128px; }
+  .beat.project { min-height: 170vh; align-items: center; padding-bottom: 0; }
+  .beat.project .panel { transform: translateY(24svh); }
+  .panel { padding: 26px 20px 18px; }
+  .panel h2 { font-size: 1.5rem; }
+  .panel p { font-size: 1rem; }
+  .stage .display { font-size: clamp(2.6rem, 12.5vw, 3.6rem); }
+  .power { margin-right: 16px; top: calc(100svh - 62px); }
+  .hello .actions { flex-direction: row; flex-wrap: nowrap; }
+  .hello .btn { width: auto; flex: 1; padding-inline: 12px; white-space: nowrap; }
+}

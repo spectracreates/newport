@@ -1,0 +1,307 @@
+// The Lagos workshop: a small 3D street at dusk that you scroll into.
+// Scroll position is the only timeline, so every frame can be scrubbed both ways.
+import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+
+const stage = document.querySelector(".stage");
+const canvas = document.querySelector(".stage canvas");
+const beats = [...document.querySelectorAll(".beat")];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const mix = (a, b, t) => a + (b - a) * t;
+const ease = (t) => t * t * (3 - 2 * t);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+function rng(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); } catch (e) { document.documentElement.classList.add("no-world"); }
+if (renderer) boot();
+
+function boot() {
+  const rand = rng(20), small = () => innerWidth < 760 || innerWidth / innerHeight < 0.8;
+  const scene = new THREE.Scene();
+  const FOG = new THREE.Color("#c9774f"), FOG_OUT = new THREE.Color("#0b1a20");
+  scene.fog = new THREE.Fog(FOG.clone(), 34, 135);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 400);
+  renderer.shadowMap.enabled = !small();
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 0.92;
+
+  // Everything still is baked into a few big meshes, one per colour.
+  const bins = new Map();
+  function add(geo, color, m) {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    g.deleteAttribute("uv");
+    if (m) g.applyMatrix4(m);
+    if (!bins.has(color)) bins.set(color, []);
+    bins.get(color).push(g);
+  }
+  const at = (x, y, z, ry = 0, rx = 0, rz = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1));
+  const box = (w, h, d, c, x, y, z, ry, rx, rz) => add(new THREE.BoxGeometry(w, h, d), c, at(x, y, z, ry, rx, rz));
+  const cyl = (r1, r2, h, c, x, y, z, s = 10, rx = 0, rz = 0) => add(new THREE.CylinderGeometry(r1, r2, h, s), c, at(x, y, z, 0, rx, rz));
+
+  /* Sky */
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(190, 24, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { on: { value: 1 } },
+    vertexShader: "varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
+    fragmentShader: `varying vec3 p; uniform float on;
+      void main(){ float h = clamp(p.y*1.5,0.,1.);
+        vec3 a = mix(vec3(.93,.45,.22), vec3(.52,.27,.31), smoothstep(0.,.22,h)); a = mix(a, vec3(.05,.17,.2), smoothstep(.15,.62,h));
+        vec3 b = mix(vec3(.07,.13,.17), vec3(.01,.03,.05), smoothstep(0.,.5,h));
+        float sun = smoothstep(.9965,.9972, dot(normalize(p), normalize(vec3(-.42,.07,-1.))));
+        a += sun * vec3(.6,.35,.12);
+        gl_FragColor = vec4(mix(b,a,on),1.); }`,
+  }));
+  scene.add(sky);
+  const starPos = new Float32Array(900 * 3);
+  for (let i = 0; i < 900; i++) { const a = rand() * 6.283, y = 0.12 + rand() * 0.85, r = Math.sqrt(1 - y * y); starPos.set([Math.cos(a) * r * 180, y * 180, Math.sin(a) * r * 180], i * 3); }
+  const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(starPos, 3)), new THREE.PointsMaterial({ color: "#dfeeff", size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  scene.add(stars);
+
+  /* Ground, road, lagoon */
+  box(240, 0.2, 62, "#3a4a42", 0, -0.1, -10);
+  box(240, 0.06, 9, "#23292b", 0, 0.02, 13);
+  for (let x = -110; x < 110; x += 5) box(2, 0.03, 0.16, "#d9c27a", x, 0.07, 13);
+  box(240, 0.24, 1.3, "#77796c", 0, 0.1, 7.9);
+  box(240, 0.24, 1.3, "#77796c", 0, 0.1, 18.2);
+  add(new THREE.PlaneGeometry(400, 170), "#24454d", at(0, -0.4, -125, 0, -Math.PI / 2));
+
+  /* Buildings with windows that lose power */
+  const win = [], winBackup = [];
+  const PAINT = ["#cdb596", "#b98a72", "#9db5a6", "#c4aa6d", "#8fa2ab", "#d6cbb4", "#a8776b", "#87998a"];
+  function building(x, z, w, d, floors, face) {
+    const h = floors * 3 + 0.6, c = PAINT[Math.floor(rand() * PAINT.length)];
+    box(w, h, d, c, x, h / 2, z);
+    box(w + 0.4, 0.35, d + 0.4, "#57483f", x, h + 0.1, z);
+    if (rand() < 0.75) { cyl(0.8, 0.8, 1.5, "#1d2325", x + (rand() - 0.5) * w * 0.5, h + 1.9, z, 12); box(1.9, 1, 1.9, "#57483f", x, h + 0.6, z); }
+    if (rand() < 0.4) cyl(0.05, 0.05, 4, "#2a2f31", x - w * 0.3, h + 2, z, 5);
+    const n = Math.max(2, Math.floor(w / 2.3));
+    for (let f = 0; f < floors; f++) {
+      if (f && rand() < 0.5) { box(w * 0.92, 0.18, 1, "#57483f", x, f * 3 + 0.25, z + face * (d / 2 + 0.5)); box(w * 0.92, 0.7, 0.08, "#2f3a3a", x, f * 3 + 0.7, z + face * (d / 2 + 0.98)); }
+      for (let i = 0; i < n; i++) {
+        if (rand() < 0.2) continue;
+        const wx = x - w / 2 + (w / n) * (i + 0.5), wy = f * 3 + 1.9;
+        (rand() < 0.14 ? winBackup : win).push([wx, wy, z + face * (d / 2 + 0.03), rand()]);
+      }
+    }
+  }
+  for (const side of [-1, 1]) { let x = side * 13.5; for (let i = 0; i < 7; i++) { const w = 7 + rand() * 5; building(x + side * w / 2, -1 - rand() * 3, w, 9, side < 0 ? 1 : 2 + Math.floor(rand() * 4), 1); x += side * (w + 1 + rand() * 1.5); } }
+  for (let row = 0; row < 2; row++) for (let x = -80; x < 80;) { const w = 8 + rand() * 6; building(x + w / 2, -19 - row * 13, w, 9, x < 4 ? 1 + Math.floor(rand() * 2) : 2 + Math.floor(rand() * (4 + row * 2)), 1); x += w + 1.5 + rand() * 3; }
+  function windows(list) {
+    const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.35), new THREE.MeshBasicMaterial({ color: "#fff" }), list.length);
+    const warm = ["#ffd08a", "#ffb765", "#ffe6b8", "#bfe3ea", "#3b332f"], c = new THREE.Color();
+    list.forEach((w, i) => { m.setMatrixAt(i, at(w[0], w[1], w[2])); m.setColorAt(i, c.set(warm[Math.floor(w[3] * warm.length)])); });
+    scene.add(m); return m.material;
+  }
+  const glass = windows(win), glassBackup = windows(winBackup);
+
+  /* Power lines */
+  const wire = new THREE.LineBasicMaterial({ color: "#12181a" });
+  for (let i = -5; i <= 5; i++) {
+    const x = i * 14 + 7;
+    cyl(0.13, 0.18, 9.5, "#4a3a30", x, 4.75, 8.4, 7); box(0.14, 0.14, 2.6, "#4a3a30", x, 8.7, 8.4); box(0.14, 0.14, 1.9, "#4a3a30", x, 7.9, 8.4);
+    if (i === -1) { cyl(0.55, 0.55, 1.3, "#5d686b", x, 6.6, 8.9, 10); }
+    if (i < 5) for (const [y, z] of [[8.8, 7.2], [8.8, 9.6], [8, 7.6], [8, 9.2]]) {
+      const pts = []; const sag = 0.7 + rand() * 0.9;
+      for (let k = 0; k <= 14; k++) { const t = k / 14; pts.push(V(x + t * 14, y - sag * 4 * t * (1 - t), z)); }
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wire));
+    }
+  }
+
+  /* The long bridge over the lagoon */
+  box(300, 1, 5, "#6f6a63", 0, 6, -78);
+  for (let x = -140; x <= 140; x += 10) box(1.4, 7, 3.4, "#57524c", x, 2.6, -78);
+  const lampPos = [];
+  for (let x = -140; x <= 140; x += 7) { cyl(0.06, 0.06, 3, "#3b3b3b", x, 8, -76, 4); lampPos.push(x, 9.6, -76); }
+  const points = (arr, color, s) => { const p = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(arr, 3)), new THREE.PointsMaterial({ color, size: s, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false })); scene.add(p); return p; };
+  const lamps = points(lampPos, "#ffcf87", 4);
+  const cars = [points(Array.from({ length: 26 * 3 }, (_, i) => (i % 3 === 0 ? rand() * 280 - 140 : i % 3 === 1 ? 7 : -75.4)), "#fff2cf", 3), points(Array.from({ length: 26 * 3 }, (_, i) => (i % 3 === 0 ? rand() * 280 - 140 : i % 3 === 1 ? 7 : -76.6)), "#ff5a3c", 3)];
+
+  /* Yellow buses */
+  function bus() {
+    const parts = new Map(), g = new THREE.Group();
+    const p = (geo, c, m) => { const q = geo.index ? geo.toNonIndexed() : geo; q.deleteAttribute("uv"); q.applyMatrix4(m); (parts.get(c) || parts.set(c, []).get(c)).push(q); };
+    const b = (w, h, d, c, x, y, z) => p(new THREE.BoxGeometry(w, h, d), c, at(x, y, z));
+    b(4.6, 1.05, 1.9, "#f7c315", 0, 0.95, 0); b(3.9, 0.85, 1.75, "#f7c315", -0.3, 1.85, 0); b(4.62, 0.13, 1.92, "#151515", 0, 1.02, 0); b(4.62, 0.13, 1.92, "#151515", 0, 0.76, 0);
+    b(3.5, 0.52, 1.78, "#20323a", -0.35, 1.86, 0); b(0.05, 0.5, 1.5, "#20323a", 1.67, 1.85, 0); b(3.2, 0.1, 1.5, "#5a4a3c", -0.4, 2.34, 0); b(1.4, 0.45, 1.1, "#a5524a", -0.9, 2.6, 0);
+    for (const x of [-1.45, 1.45]) for (const z of [-0.9, 0.9]) p(new THREE.CylinderGeometry(0.42, 0.42, 0.25, 12), "#121212", at(x, 0.42, z, 0, Math.PI / 2));
+    parts.forEach((list, c) => { const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ color: c, flatShading: true })); m.castShadow = true; g.add(m); });
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 1.5), new THREE.MeshBasicMaterial({ color: "#fff3c4" })); lamp.position.set(2.32, 0.98, 0); g.add(lamp);
+    scene.add(g); return g;
+  }
+  const buses = [[0, 1, 11, 5.2], [55, 1, 11, 5.2], [20, -1, 15.2, 4.3], [84, -1, 15.2, 4.3]].map(([o, dir, z, v]) => { const g = bus(); g.rotation.y = dir > 0 ? 0 : Math.PI; g.position.z = z; return { g, o, dir, v }; });
+
+  /* The workshop */
+  const W = 13, D = 10, H = 6;
+  box(W, 0.2, D, "#6b665b", 0, 0.12, 0); box(W, H, 0.3, "#3f7564", 0, H / 2, -D / 2);
+  box(0.3, H, D, "#3f7564", -W / 2, H / 2, 0); box(0.3, H, D, "#3f7564", W / 2, H / 2, 0);
+  box(W + 0.9, 0.2, D + 1.6, "#8d4a35", 0, H + 0.15, 0.3); for (let x = -W / 2; x <= W / 2; x += 0.6) box(0.16, 0.12, D + 1.6, "#a55a41", x, H + 0.3, 0.3);
+  box(W, 1.5, 0.3, "#18513f", 0, H + 1, 4.8);
+  box(6.4, 2.6, 0.1, "#c7a878", 0, 3.7, -4.78); // pegboard
+  const HANG = ["#d8dcdc", "#ff6b1a", "#f7c315", "#2f3a3a"];
+  for (let i = 0; i < 11; i++) { const x = -2.8 + i * 0.56, h = 0.6 + rand() * 0.8; box(0.12, h, 0.08, HANG[i % 4], x, 4.4 - h / 2, -4.68); box(i % 2 ? 0.34 : 0.22, 0.18, 0.1, "#2f3a3a", x, 4.4 - h, -4.66); }
+  for (const s of [-1, 1]) { for (let y = 1.2; y < 5; y += 1.3) { box(1.2, 0.08, 6, "#8a6844", s * 5.7, y, -1.4); for (let k = 0; k < 5; k++) if (rand() < 0.8) box(0.7, 0.4 + rand() * 0.5, 0.7, PAINT[Math.floor(rand() * 8)], s * 5.7, y + 0.35, -3.8 + k * 1.15 + rand() * 0.2); } box(0.08, 5, 0.08, "#8a6844", s * 5.15, 2.5, 1.5); box(0.08, 5, 0.08, "#8a6844", s * 5.15, 2.5, -4.2); }
+  box(9.6, 0.18, 2.6, "#a97c4c", 0, 1.1, 0.1); box(9.6, 0.05, 2.5, "#1c5b47", 0, 1.22, 0.1); // bench and cutting mat
+  for (const x of [-4.5, 4.5]) for (const z of [-0.9, 1.1]) box(0.2, 1.1, 0.2, "#7d5a36", x, 0.55, z);
+  box(1.1, 0.6, 0.8, "#c43c25", 3.6, 0.5, 2.9, 0.4); box(1.2, 0.7, 0.9, "#f7c315", -5, 0.55, 3.7, -0.3); // toolbox, generator
+  cyl(0.06, 0.06, 0.5, "#222", -5.3, 1.1, 3.6, 6);
+  const sign = document.createElement("canvas"); sign.width = 1024; sign.height = 160;
+  const signTex = new THREE.CanvasTexture(sign); signTex.colorSpace = THREE.SRGBColorSpace; signTex.anisotropy = 4;
+  const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+  const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.4), signMat); signMesh.position.set(0, H + 1, 4.97); scene.add(signMesh);
+  const paintSign = () => { const c = sign.getContext("2d"); c.fillStyle = "#121212"; c.fillRect(0, 0, 1024, 160); c.fillStyle = "#f4f1ea"; c.font = '800 118px "Bricolage Grotesque", sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("MARVEL’S WORKSHOP", 512, 88, 960); signTex.needsUpdate = true; };
+  paintSign(); if (document.fonts) document.fonts.load('800 118px "Bricolage Grotesque"').then(paintSign);
+
+  const hang = [];
+  for (const x of [-3, 3]) { cyl(0.02, 0.02, 1.2, "#111", x, 5.4, 0.8, 4); add(new THREE.ConeGeometry(0.55, 0.45, 14, 1, true), "#e9e4d6", at(x, 4.7, 0.8)); const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffe2ab" })); b.position.set(x, 4.5, 0.8); scene.add(b); hang.push(b); }
+
+  bins.forEach((list, color) => { const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ color, flatShading: true, side: color === "#e9e4d6" ? THREE.DoubleSide : THREE.FrontSide })); m.receiveShadow = true; m.castShadow = true; scene.add(m); });
+
+  /* Light */
+  const hemi = new THREE.HemisphereLight("#f3cdb8", "#3d5a58", 1.9); scene.add(hemi);
+  const sun = new THREE.DirectionalLight("#ff9a5c", 1.7); sun.position.set(-30, 16, 26); scene.add(sun);
+  const bulbs = [-3, 3].map((x) => { const l = new THREE.PointLight("#ffdcae", 46, 17, 1.7); l.position.set(x, 4.35, 1); scene.add(l); return l; });
+  const key = new THREE.SpotLight("#ffe0b4", 90, 16, 0.75, 0.6, 1.5); key.position.set(0.5, 5.6, 5.4); key.target.position.set(0, 1.6, 0); key.castShadow = !small(); key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.002; scene.add(key, key.target);
+  const torch = new THREE.PointLight("#9fd4ff", 0, 9, 1.6); scene.add(torch);
+
+  /* The robot arm, solved every frame */
+  const ORANGE = new THREE.MeshStandardMaterial({ color: "#ff6a10", emissive: "#7a2600", roughness: 0.5, metalness: 0 }), STEEL = new THREE.MeshStandardMaterial({ color: "#2a2d2e", roughness: 0.5, metalness: 0.5 });
+  const L1 = 2.75, L2 = 2.6, S = V(0, 2.05, -1.9), UP = V(0, 1, 0);
+  const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; scene.add(m); return m; };
+  const base = mesh(new THREE.CylinderGeometry(0.55, 0.75, 0.55, 24), STEEL); base.position.set(0, 1.5, -1.9);
+  box(2, 1.2, 1.4, "#4b3b2c", 0, 0.6, -1.9); { const m = new THREE.Mesh(new THREE.BoxGeometry(2, 1.2, 1.4), new THREE.MeshLambertMaterial({ color: "#4b3b2c" })); m.position.set(0, 0.62, -1.9); scene.add(m); }
+  const upper = mesh(new THREE.CapsuleGeometry(0.24, L1, 6, 16), ORANGE), fore = mesh(new THREE.CapsuleGeometry(0.18, L2, 6, 16), ORANGE), wrist = mesh(new THREE.CapsuleGeometry(0.11, 0.42, 4, 12), STEEL);
+  const joint = (r, l) => mesh(new THREE.CylinderGeometry(r, r, l, 20), STEEL), jS = joint(0.36, 0.8), jE = joint(0.3, 0.66), jW = joint(0.2, 0.46);
+  const jaws = [-1, 1].map(() => mesh(new THREE.BoxGeometry(0.1, 0.42, 0.24), STEEL)), palm = mesh(new THREE.BoxGeometry(0.62, 0.12, 0.26), STEEL);
+  const q = new THREE.Quaternion(), t1 = V(0, 0, 0), t2 = V(0, 0, 0), side = V(0, 0, 0), elbow = V(0, 0, 0), wr = V(0, 0, 0);
+  const span = (m, a, b) => { m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(UP, t1.copy(b).sub(a).normalize()); };
+  function pose(grip, upDir, open) {
+    // The wrist sits just below whatever is being held.
+    wr.copy(grip).addScaledVector(upDir, -0.62);
+    t2.copy(wr).sub(S);
+    const r = Math.hypot(t2.x, t2.z) || 1e-4, max = L1 + L2 - 0.02, d0 = t2.length();
+    if (d0 > max) { t2.multiplyScalar(max / d0); wr.copy(S).add(t2); }
+    const d = Math.min(d0, max), a = Math.atan2(t2.y, r), b = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
+    const th = a + b, dx = t2.x / r, dz = t2.z / r;
+    elbow.set(S.x + dx * Math.cos(th) * L1, S.y + Math.sin(th) * L1, S.z + dz * Math.cos(th) * L1);
+    span(upper, S, elbow); span(fore, elbow, wr); span(wrist, wr, grip);
+    side.set(dz, 0, -dx); q.setFromUnitVectors(UP, side);
+    for (const [j, p] of [[jS, S], [jE, elbow], [jW, wr]]) { j.position.copy(p); j.quaternion.copy(q); }
+    palm.position.copy(grip).addScaledVector(upDir, -0.16); const x = t1.set(1, 0, 0).applyQuaternion(hold.quaternion);
+    palm.quaternion.copy(hold.quaternion);
+    jaws.forEach((j, i) => { j.quaternion.copy(hold.quaternion); j.position.copy(grip).addScaledVector(upDir, 0.06).addScaledVector(x, (i ? 1 : -1) * open); });
+  }
+
+  /* Project screens the arm hands over */
+  const loader = new THREE.TextureLoader(), hold = new THREE.Object3D();
+  const items = beats.filter((b) => b.dataset.img).map((b, i, all) => {
+    const ar = +b.dataset.ar || 1.6, h = ar > 1 ? 1.62 : 2.3, w = h * ar, g = new THREE.Group();
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, h + 0.14, 0.1), new THREE.MeshStandardMaterial({ color: "#121212", roughness: 0.4 })); frame.castShadow = true;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: "#1b2b28", toneMapped: false })); face.position.z = 0.056;
+    loader.load(b.dataset.img, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; face.material.map = t; face.material.color.set("#fff"); face.material.needsUpdate = true; draw(); });
+    g.add(frame, face); scene.add(g);
+    const n = all.length, x = mix(-3.7, 3.7, n > 1 ? i / (n - 1) : 0.5), s = 0.62;
+    return { g, h, beat: beats.indexOf(b), slot: V(x, 1.62, 0.35), slotQ: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.95, 0, 0)), s };
+  });
+
+  /* Camera path: one key per beat, plus a way in through the door */
+  function keys() {
+    const m = small(), k = [];
+    beats.forEach((b, i) => {
+      const n = items.findIndex((it) => it.beat === i);
+      if (i === 0) k.push(m ? [V(8, 4.4, 34), V(1.2, 11, 0)] : [V(13, 3.2, 25), V(-5.2, 7.6, 0)]);
+      else if (n >= 0) { const sway = (n - (items.length - 1) / 2) * 0.22; k.push(m ? [V(sway, 3.7, 9.4), V(0, 2.25, 0)] : [V(-1.2 + sway, 3.4, 7), V(-0.9 + sway * 0.4, 2.6, 0)]); }
+      else k.push(m ? [V(0, 13, 26), V(0, 30, -60)] : [V(-6, 13, 22), V(-10, 27, -60)]);
+    });
+    return k;
+  }
+  const present = () => (small() ? V(0, 3.75, 2.6) : V(1.05, 2.95, 1.7));
+  let path = keys(), front = present();
+  const presentQ = new THREE.Quaternion();
+
+  let u = 0, goal = 0, power = 1, powerGoal = 1, backup = 1, offAt = -1, time = 0, last = 0, raf = 0, seen = true;
+  const pointer = { x: 0, y: 0, sx: 0, sy: 0, on: false };
+  const camP = V(0, 0, 0), camL = V(0, 0, 0), up = V(0, 1, 0), grip = V(0, 3, 1), want = V(0, 0, 0);
+
+  const HC = new THREE.Color("#f3cdb8"), HC_OFF = new THREE.Color("#6d93b5");
+  function progress() {
+    const mid = innerHeight / 2, c = beats.map((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; });
+    if (c[0] >= mid) return 0;
+    for (let i = 1; i < c.length; i++) if (c[i] >= mid) return i - 1 + (mid - c[i - 1]) / (c[i] - c[i - 1]);
+    return c.length - 1;
+  }
+
+  function update(dt) {
+    time += dt;
+    u = reduce.matches ? Math.round(goal) : u + (goal - u) * (1 - Math.exp(-dt * 7));
+    power += (powerGoal - power) * (1 - Math.exp(-dt * 9));
+    // After a power cut, a few places start their generators.
+    const gen = powerGoal ? 1 : offAt >= 0 && time - offAt > 1.6 ? 1 : 0;
+    backup += (gen - backup) * (1 - Math.exp(-dt * 6));
+    const flick = powerGoal === 1 && power < 0.96 ? (Math.sin(time * 70) > 0 ? 1 : 0.55) : 1, p = power * flick;
+    sky.material.uniforms.on.value = 0.25 + 0.75 * power; stars.material.opacity = (1 - power) * 0.95;
+    scene.fog.color.copy(FOG_OUT).lerp(FOG, 0.12 + 0.88 * power);
+    glass.color.setScalar(0.06 + 0.94 * p); glassBackup.color.setScalar(0.06 + 0.94 * backup);
+    hemi.intensity = 0.5 + 1.4 * power; sun.intensity = 0.2 + 1.5 * power; hemi.color.copy(HC_OFF).lerp(HC, power);
+    bulbs.forEach((b) => (b.intensity = 34 * p)); key.intensity = 10 + 58 * p; hang.forEach((h) => h.material.color.set("#ffe2ab").multiplyScalar(0.08 + 0.92 * p));
+    signMat.color.setScalar(0.2 + 0.8 * p); lamps.material.opacity = 0.08 + 0.92 * p;
+    torch.intensity = (1 - power) * 26;
+
+    const w = 118; for (const b of buses) b.g.position.x = b.dir * ((((b.o + time * b.v) % w) + w) % w - w / 2);
+    cars.forEach((c, i) => (c.position.x = ((time * (i ? -7 : 7)) % 20)));
+
+    // Camera
+    const i = clamp(Math.floor(u), 0, path.length - 1), j = Math.min(i + 1, path.length - 1), f = ease(clamp(u - i, 0, 1));
+    camP.lerpVectors(path[i][0], path[j][0], f); camL.lerpVectors(path[i][1], path[j][1], f);
+    if (i === 0) camP.y -= Math.sin(f * Math.PI) * 0.5; // duck under the signboard
+    pointer.sx += (pointer.x - pointer.sx) * (1 - Math.exp(-dt * 4)); pointer.sy += (pointer.y - pointer.sy) * (1 - Math.exp(-dt * 4));
+    const drift = reduce.matches ? 0 : 1, amt = u < 0.5 ? 1.1 : 0.32;
+    camera.position.set(camP.x + pointer.sx * amt * drift, camP.y - pointer.sy * amt * 0.5 * drift, camP.z);
+    camera.lookAt(camL);
+
+    // Which screen is being handed over?
+    presentQ.copy(camera.quaternion);
+    let act = null, best = 0;
+    for (const it of items) {
+      const d = Math.abs(u - it.beat), a = ease(clamp((0.44 - d) / 0.26, 0, 1)); it.a = a;
+      it.g.position.lerpVectors(it.slot, front, a); it.g.position.y += Math.sin(a * Math.PI) * 0.55; it.g.quaternion.slerpQuaternions(it.slotQ, presentQ, a);
+      if (a > 0.98 && drift) it.g.position.y += Math.sin(time * 1.3) * 0.025;
+      it.g.scale.setScalar(mix(it.s, small() ? (it.h > 2 ? 1 : 0.98) : 1.12, a));
+      if (a > best) { best = a; act = it; }
+    }
+    const lip = (it) => want.set(0, -(it.h / 2 + 0.07) * it.g.scale.y, 0).applyQuaternion(it.g.quaternion).add(it.g.position);
+    let open = 0.11;
+    if (act) { lip(act); hold.quaternion.copy(act.g.quaternion); grip.copy(want); }
+    else {
+      // Hands free: travel between screens, or wave at the pointer from the street.
+      const first = items[0], lastIt = items[items.length - 1]; open = 0.24;
+      if (u <= first.beat - 0.44) { const k = ease(clamp((u - (first.beat - 0.8)) / 0.36, 0, 1)); lip(first); hold.quaternion.copy(first.g.quaternion); t2.set(pointer.on ? 0.4 + pointer.sx * 2.6 : Math.sin(time * 0.7) * 1.6, pointer.on ? 3.7 - pointer.sy * 1.3 : 3.9 + Math.sin(time * 1.4) * 0.5, 1.3); grip.lerpVectors(t2, want, k); q.setFromUnitVectors(UP, t1.set(pointer.sx * 0.5, 1, 0.5).normalize()); hold.quaternion.slerp(q, 1 - k); }
+      else if (u >= lastIt.beat + 0.44) { lip(lastIt); t2.copy(want); hold.quaternion.copy(lastIt.g.quaternion); const k = ease(clamp((u - lastIt.beat - 0.44) / 0.4, 0, 1)); grip.lerpVectors(t2, want.set(1.6, 3.9, 0.6), k); }
+      else { const b = items.findIndex((it) => it.beat > u), A = items[b - 1], B = items[b], k = ease(clamp((u - A.beat - 0.44) / 0.12, 0, 1)); lip(A); t2.copy(want); lip(B); grip.lerpVectors(t2, want, k); grip.y += Math.sin(k * Math.PI) * 0.5; hold.quaternion.slerpQuaternions(A.g.quaternion, B.g.quaternion, k); }
+    }
+    up.set(0, 1, 0).applyQuaternion(hold.quaternion); pose(grip, up, open);
+    torch.position.copy(grip).addScaledVector(up, 0.3).add(t1.set(0, 0.2, 0.9));
+  }
+  function draw() { renderer.render(scene, camera); }
+  function frame(now) { raf = 0; const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now; goal = progress(); update(dt); draw(); if (seen && !document.hidden && !reduce.matches) raf = requestAnimationFrame(frame); }
+  function wake() { if (!raf && seen && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+
+  function size() {
+    const r = canvas.parentElement.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height);
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small() ? 1.5 : 1.75)); renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.fov = small() ? 50 : 45; camera.updateProjectionMatrix(); path = keys(); front = present(); wake();
+  }
+  addEventListener("resize", size);
+  addEventListener("scroll", wake, { passive: true });
+  document.addEventListener("visibilitychange", wake);
+  new IntersectionObserver((e) => { seen = e[0].isIntersecting; wake(); }).observe(stage);
+  stage.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; pointer.on = true; pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; });
+  const light = document.querySelector("#light");
+  light.hidden = false;
+  light.addEventListener("click", () => { powerGoal = powerGoal ? 0 : 1; offAt = powerGoal ? -1 : time; light.textContent = powerGoal ? "Take the light" : "Bring back the light"; if (reduce.matches) { power = backup = powerGoal; } wake(); });
+
+  size(); document.documentElement.classList.add("has-world");
+  if (reduce.matches) { goal = u = progress(); }
+}
