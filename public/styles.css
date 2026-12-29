@@ -522,7 +522,7 @@ img, video { display: block; max-width: 100%; }
   :root { --gutter: 16px; }
   body { font-size: 1.0625rem; }
   .top { padding-left: calc(var(--gutter) + 14px); padding-right: var(--gutter); }
-  .top nav { gap: 8px 16px; }
+  .top nav { gap: 8px 14px; }
   .top nav a[href="#about"] { display: none; }
   .hero-inner { padding: 120px var(--gutter) calc(56px + env(safe-area-inset-bottom, 0px)) calc(var(--gutter) + 22px); }
   .ruler-y span { display: none; }
@@ -549,11 +549,11 @@ img, video { display: block; max-width: 100%; }
 .stage { position: relative; background: #0f2c33; color: var(--paper); }
 .track { position: absolute; inset: 0; }
 .track.over { z-index: 6; pointer-events: none; }
-.world { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.world { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
 .world canvas { display: block; width: 100%; height: 100%; }
 .beat { position: relative; min-height: 150vh; display: grid; align-items: center; max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter); pointer-events: none; }
 .beat > * { pointer-events: auto; }
-.beat.opening { min-height: 100vh; min-height: 100svh; margin-bottom: 40vh; }
+.beat.opening { min-height: 100vh; min-height: 100svh; margin-bottom: 20vh; }
 .beat.closing { min-height: 120vh; align-items: center; }
 .hello { max-width: 33rem; }
 .hello .lede { max-width: 30rem; margin: 18px 0 26px; }
@@ -571,16 +571,29 @@ img, video { display: block; max-width: 100%; }
 @media (hover: hover) and (pointer: fine) { .power:hover { background: var(--orange); color: var(--ink); border-color: var(--orange); } }
 .no-world .world { background: url("/media/workshop.webp") center / cover; }
 .no-world .beat.project { min-height: 0; padding-block: 48px; }
+.has-world .beat.project { display: block; min-height: 140vh; min-height: 140svh; }
+.has-world .beat.project .panel { position: sticky; top: calc(50vh - var(--ph, 280px) / 2); top: calc(50svh - var(--ph, 280px) / 2); }
+.stage .btn-line { background-color: rgb(12 34 40 / .72); }
+.panel.off { pointer-events: none; }
+.panel:focus-within { opacity: 1 !important; }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .beat { align-items: end; padding-bottom: 92px; }
-  .beat.opening { align-items: start; padding-top: 128px; }
-  .beat.project { min-height: 170vh; align-items: center; padding-bottom: 0; }
-  .beat.project .panel { transform: translateY(24svh); }
-  .panel { padding: 26px 20px 18px; }
-  .panel h2 { font-size: 1.5rem; }
-  .panel p { font-size: 1rem; }
-  .stage .display { font-size: clamp(2.6rem, 12.5vw, 3.6rem); }
-  .power { margin-right: 16px; top: calc(100svh - 62px); }
+  .beat.opening { align-items: start; padding-top: 100px; }
+  .has-world .beat.project { min-height: 125svh; padding-bottom: 0; }
+  .has-world .beat.project .panel { top: calc(100svh - var(--ph, 240px) - 14px); }
+  .panel { width: 100%; padding: 24px 18px 14px; }
+  .panel h2 { font-size: 1.35rem; margin: 4px 0 8px; }
+  .panel p { font-size: 1rem; line-height: 1.42; }
+  .panel-links { margin-top: 12px !important; flex-wrap: nowrap; }
+  .panel-links .btn { width: auto; flex: 1; padding-inline: 14px; }
+  .stage .display { font-size: clamp(2.4rem, 11.4vw, 3.4rem); }
+  .hello .lede { margin: 12px 0 18px; font-size: 1.0625rem; line-height: 1.45; }
+  /* Starts at the foot of the first screen, then rides up and stays in the top corner. */
+  .track.over { top: calc(100svh - 62px); }
+  .power { margin-right: 14px; top: 12px; height: 44px; padding: 0 15px; font-size: .94rem; }
+  .top { padding-left: calc(var(--gutter) + 4px); }
+  .top nav { gap: 0 11px; flex-wrap: nowrap; }
+  .top nav a { font-size: .94rem; }
   .hello .actions { flex-direction: row; flex-wrap: nowrap; }
   .hello .btn { width: auto; flex: 1; padding-inline: 12px; white-space: nowrap; }
 }

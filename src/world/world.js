@@ -1,4 +1,4 @@
-// The Lagos workshop: a small 3D street at dusk that you scroll into.
+// An inventor's garage in Lagos: flying danfos, live experiments and a robot arm.
 // Scroll position is the only timeline, so every frame can be scrubbed both ways.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -119,19 +119,21 @@ function boot() {
   const lamps = points(lampPos, "#ffcf87", 4);
   const cars = [points(Array.from({ length: 26 * 3 }, (_, i) => (i % 3 === 0 ? rand() * 280 - 140 : i % 3 === 1 ? 7 : -75.4)), "#fff2cf", 3), points(Array.from({ length: 26 * 3 }, (_, i) => (i % 3 === 0 ? rand() * 280 - 140 : i % 3 === 1 ? 7 : -76.6)), "#ff5a3c", 3)];
 
-  /* Yellow buses */
+  /* Danfos. They fly now. */
+  const GLOW = new THREE.MeshBasicMaterial({ color: "#8fe9ff" });
   function bus() {
     const parts = new Map(), g = new THREE.Group();
     const p = (geo, c, m) => { const q = geo.index ? geo.toNonIndexed() : geo; q.deleteAttribute("uv"); q.applyMatrix4(m); (parts.get(c) || parts.set(c, []).get(c)).push(q); };
     const b = (w, h, d, c, x, y, z) => p(new THREE.BoxGeometry(w, h, d), c, at(x, y, z));
     b(4.6, 1.05, 1.9, "#f7c315", 0, 0.95, 0); b(3.9, 0.85, 1.75, "#f7c315", -0.3, 1.85, 0); b(4.62, 0.13, 1.92, "#151515", 0, 1.02, 0); b(4.62, 0.13, 1.92, "#151515", 0, 0.76, 0);
     b(3.5, 0.52, 1.78, "#20323a", -0.35, 1.86, 0); b(0.05, 0.5, 1.5, "#20323a", 1.67, 1.85, 0); b(3.2, 0.1, 1.5, "#5a4a3c", -0.4, 2.34, 0); b(1.4, 0.45, 1.1, "#a5524a", -0.9, 2.6, 0);
-    for (const x of [-1.45, 1.45]) for (const z of [-0.9, 0.9]) p(new THREE.CylinderGeometry(0.42, 0.42, 0.25, 12), "#121212", at(x, 0.42, z, 0, Math.PI / 2));
+    for (const x of [-1.45, 1.45]) for (const z of [-0.75, 0.75]) b(1, 0.2, 0.5, "#23292b", x, 0.36, z);
     parts.forEach((list, c) => { const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ color: c, flatShading: true })); m.castShadow = true; g.add(m); });
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 1.5), new THREE.MeshBasicMaterial({ color: "#fff3c4" })); lamp.position.set(2.32, 0.98, 0); g.add(lamp);
+    for (const x of [-1.45, 1.45]) { const pad = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 1.9), GLOW); pad.position.set(x, 0.24, 0); g.add(pad); }
     scene.add(g); return g;
   }
-  const buses = [[0, 1, 11, 5.2], [55, 1, 11, 5.2], [20, -1, 15.2, 4.3], [84, -1, 15.2, 4.3]].map(([o, dir, z, v]) => { const g = bus(); g.rotation.y = dir > 0 ? 0 : Math.PI; g.position.z = z; return { g, o, dir, v }; });
+  const buses = [[0, 1, 11, 5.2, 0.5], [55, 1, 11, 5.2, 0.5], [20, -1, 15.2, 4.3, 0.5], [84, -1, 15.2, 4.3, 0.5], [40, 1, -12, 6.5, 10.6], [96, -1, -26, 5, 19], [18, -1, -26, 5, 17]].map(([o, dir, z, v, y]) => { const g = bus(); g.rotation.y = dir > 0 ? 0 : Math.PI; g.position.z = z; return { g, o, dir, v, y }; });
 
   /* The workshop */
   const W = 13, D = 10, H = 6;
@@ -142,7 +144,8 @@ function boot() {
   box(6.4, 2.6, 0.1, "#c7a878", 0, 3.7, -4.78); // pegboard
   const HANG = ["#d8dcdc", "#ff6b1a", "#f7c315", "#2f3a3a"];
   for (let i = 0; i < 11; i++) { const x = -2.8 + i * 0.56, h = 0.6 + rand() * 0.8; box(0.12, h, 0.08, HANG[i % 4], x, 4.4 - h / 2, -4.68); box(i % 2 ? 0.34 : 0.22, 0.18, 0.1, "#2f3a3a", x, 4.4 - h, -4.66); }
-  for (const s of [-1, 1]) { for (let y = 1.2; y < 5; y += 1.3) { box(1.2, 0.08, 6, "#8a6844", s * 5.7, y, -1.4); for (let k = 0; k < 5; k++) if (rand() < 0.8) box(0.7, 0.4 + rand() * 0.5, 0.7, PAINT[Math.floor(rand() * 8)], s * 5.7, y + 0.35, -3.8 + k * 1.15 + rand() * 0.2); } box(0.08, 5, 0.08, "#8a6844", s * 5.15, 2.5, 1.5); box(0.08, 5, 0.08, "#8a6844", s * 5.15, 2.5, -4.2); }
+  const jars = [];
+  for (const s of [-1, 1]) { for (let y = 1.2; y < 5; y += 1.3) { box(1.2, 0.08, 6, "#8a6844", s * 5.7, y, -1.4); for (let k = 0; k < 5; k++) if (rand() < 0.55) jars.push([s * 5.55, y + 0.33, -3.8 + k * 1.15, rand()]); else box(0.7, 0.4 + rand() * 0.5, 0.7, PAINT[Math.floor(rand() * 8)], s * 5.7, y + 0.35, -3.8 + k * 1.15 + rand() * 0.2); } box(0.08, 5, 0.08, "#8a6844", s * 5.15, 2.5, 1.5); box(0.08, 5, 0.08, "#8a6844", s * 5.15, 2.5, -4.2); }
   box(9.6, 0.18, 2.6, "#a97c4c", 0, 1.1, 0.1); box(9.6, 0.05, 2.5, "#1c5b47", 0, 1.22, 0.1); // bench and cutting mat
   for (const x of [-4.5, 4.5]) for (const z of [-0.9, 1.1]) box(0.2, 1.1, 0.2, "#7d5a36", x, 0.55, z);
   box(1.1, 0.6, 0.8, "#c43c25", 3.6, 0.5, 2.9, 0.4); box(1.2, 0.7, 0.9, "#f7c315", -5, 0.55, 3.7, -0.3); // toolbox, generator
@@ -153,6 +156,36 @@ function boot() {
   const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.4), signMat); signMesh.position.set(0, H + 1, 4.97); scene.add(signMesh);
   const paintSign = () => { const c = sign.getContext("2d"); c.fillStyle = "#121212"; c.fillRect(0, 0, 1024, 160); c.fillStyle = "#f4f1ea"; c.font = '800 118px "Bricolage Grotesque", sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("MARVEL’S WORKSHOP", 512, 88, 960); signTex.needsUpdate = true; };
   paintSign(); if (document.fonts) document.fonts.load('800 118px "Bricolage Grotesque"').then(paintSign);
+
+  /* Experiments: glowing jars, a coil that never stops, things that should not float */
+  const LIQUID = ["#ff8a3c", "#ffd24a", "#7fe3ff", "#ff7fa8"];
+  const jarMat = new THREE.MeshBasicMaterial({ color: "#fff" }), jarMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.21, 0.21, 0.5, 12), jarMat, jars.length);
+  jars.forEach((j, i) => { jarMesh.setMatrixAt(i, at(j[0], j[1], j[2])); jarMesh.setColorAt(i, new THREE.Color(LIQUID[Math.floor(j[3] * 4)])); cyl(0.14, 0.23, 0.16, "#2f3a3a", j[0], j[1] + 0.33, j[2], 12); }); scene.add(jarMesh);
+  const COIL = V(4.35, 3.75, -3.6);
+  cyl(0.5, 0.6, 0.5, "#2f3a3a", COIL.x, 0.45, COIL.z, 16); cyl(0.16, 0.2, 2.9, "#b9693a", COIL.x, 2.1, COIL.z, 14); for (let y = 1; y < 3.4; y += 0.24) cyl(0.24, 0.24, 0.07, "#d88a4e", COIL.x, y, COIL.z, 14);
+  add(new THREE.TorusGeometry(0.52, 0.17, 10, 24), "#c9cfcc", at(COIL.x, COIL.y, COIL.z, 0, Math.PI / 2));
+  const boltGeo = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * 14 * 3), 3));
+  const bolts = new THREE.LineSegments(boltGeo, new THREE.LineBasicMaterial({ color: "#c9f4ff", fog: false })); bolts.frustumCulled = false; scene.add(bolts);
+  let boltAt = -1;
+  function strike() {
+    const a = boltGeo.attributes.position.array; let n = 0;
+    for (let b = 0; b < 3; b++) { const an = Math.random() * 6.28, len = 0.9 + Math.random() * 0.8; let x = COIL.x + Math.cos(an) * 0.55, y = COIL.y, z = COIL.z + Math.sin(an) * 0.55;
+      for (let k = 0; k < 7; k++) { a[n++] = x; a[n++] = y; a[n++] = z; x += Math.cos(an) * len / 7 + (Math.random() - 0.5) * 0.22; y += (Math.random() - 0.35) * 0.34; z += Math.sin(an) * len / 7 + (Math.random() - 0.5) * 0.22; a[n++] = x; a[n++] = y; a[n++] = z; } }
+    boltGeo.attributes.position.needsUpdate = true;
+  }
+  const floaters = [[new THREE.TorusGeometry(0.26, 0.09, 8, 18), "#ff6a10", -2.6, 5.1, -2.6], [new THREE.OctahedronGeometry(0.3), "#ffd24a", -1.2, 5.35, -3], [new THREE.BoxGeometry(0.36, 0.36, 0.36), "#7fe3ff", 1.3, 5.3, -3], [new THREE.IcosahedronGeometry(0.28), "#ff7fa8", 2.6, 5.05, -2.6]].map(([g, c, x, y, z]) => { const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c, flatShading: true })); m.position.set(x, y, z); scene.add(m); return { m, y }; });
+  const board = document.createElement("canvas"); board.width = 512; board.height = 400;
+  const boardTex = new THREE.CanvasTexture(board); boardTex.colorSpace = THREE.SRGBColorSpace;
+  const boardMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.64), new THREE.MeshLambertMaterial({ map: boardTex })); boardMesh.position.set(-4.35, 3.75, -4.8); scene.add(boardMesh);
+  const chalk = () => { const c = board.getContext("2d"); c.fillStyle = "#17302f"; c.fillRect(0, 0, 512, 400); c.strokeStyle = "#c7a878"; c.lineWidth = 16; c.strokeRect(0, 0, 512, 400); c.fillStyle = c.strokeStyle = "#eef2e6"; c.font = '700 44px "Bricolage Grotesque", sans-serif'; c.fillText("danfo − wheels", 44, 84); c.fillText("= no potholes", 44, 138); c.lineWidth = 5; c.lineJoin = "round"; c.strokeRect(120, 210, 230, 74); c.strokeRect(150, 180, 150, 30); for (const x of [160, 290]) { c.beginPath(); c.moveTo(x, 296); c.lineTo(x - 16, 336); c.moveTo(x + 14, 296); c.lineTo(x + 14, 344); c.moveTo(x + 28, 296); c.lineTo(x + 44, 336); c.stroke(); } c.font = '700 34px "Bricolage Grotesque", sans-serif'; c.fillText("works!", 376, 260); boardTex.needsUpdate = true; };
+  chalk(); if (document.fonts) document.fonts.load('700 44px "Bricolage Grotesque"').then(chalk);
+
+  /* A small helper that hovers around and watches you */
+  const bot = new THREE.Group(), botEye = new THREE.Group();
+  { const M = (g, c, x, y, z, basic) => { const m = new THREE.Mesh(g, basic ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, y, z); return m; };
+    bot.add(M(new THREE.BoxGeometry(0.62, 0.44, 0.44), "#f2efe4", 0, 0, 0), M(new THREE.BoxGeometry(0.5, 0.3, 0.04), "#121a1c", 0, 0, 0.23), M(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 6), "#23292b", 0, 0.33, 0), M(new THREE.SphereGeometry(0.06, 8, 8), "#ff6a10", 0, 0.47, 0, 1), M(new THREE.BoxGeometry(0.12, 0.08, 0.5), "#ff6a10", -0.38, 0, 0), M(new THREE.BoxGeometry(0.12, 0.08, 0.5), "#ff6a10", 0.38, 0, 0), M(new THREE.CylinderGeometry(0.16, 0.08, 0.07, 12), "#8fe9ff", 0, -0.27, 0, 1));
+    botEye.add(M(new THREE.CapsuleGeometry(0.035, 0.07, 4, 8), "#8fe9ff", -0.1, 0, 0, 1), M(new THREE.CapsuleGeometry(0.035, 0.07, 4, 8), "#8fe9ff", 0.1, 0, 0, 1)); botEye.position.z = 0.27; bot.add(botEye); bot.position.set(3, 4, 7); scene.add(bot); }
+  const botTo = V(3, 4, 7);
 
   const hang = [];
   for (const x of [-3, 3]) { cyl(0.02, 0.02, 1.2, "#111", x, 5.4, 0.8, 4); add(new THREE.ConeGeometry(0.55, 0.45, 14, 1, true), "#e9e4d6", at(x, 4.7, 0.8)); const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffe2ab" })); b.position.set(x, 4.5, 0.8); scene.add(b); hang.push(b); }
@@ -203,7 +236,7 @@ function boot() {
     loader.load(b.dataset.img, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; face.material.map = t; face.material.color.set("#fff"); face.material.needsUpdate = true; draw(); });
     g.add(frame, face); scene.add(g);
     const n = all.length, x = mix(-3.7, 3.7, n > 1 ? i / (n - 1) : 0.5), s = 0.62;
-    return { g, h, beat: beats.indexOf(b), slot: V(x, 1.62, 0.35), slotQ: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.95, 0, 0)), s };
+    return { g, h, w, fit: 1, front: V(0, 3, 1), card: b.querySelector(".panel"), shown: -1, beat: beats.indexOf(b), slot: V(x, 1.62, 0.35), slotQ: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.95, 0, 0)), s };
   });
 
   /* Camera path: one key per beat, plus a way in through the door */
@@ -211,14 +244,32 @@ function boot() {
     const m = small(), k = [];
     beats.forEach((b, i) => {
       const n = items.findIndex((it) => it.beat === i);
-      if (i === 0) k.push(m ? [V(8, 4.4, 34), V(1.2, 11, 0)] : [V(13, 3.2, 25), V(-5.2, 7.6, 0)]);
-      else if (n >= 0) { const sway = (n - (items.length - 1) / 2) * 0.22; k.push(m ? [V(sway, 3.7, 9.4), V(0, 2.25, 0)] : [V(-1.2 + sway, 3.4, 7), V(-0.9 + sway * 0.4, 2.6, 0)]); }
+      if (i === 0) k.push(m ? [V(8, 4.4, 34), V(1.2, 12.6, 0)] : [V(13, 3.2, 25), V(-5.2, 7.6, 0)]);
+      else if (n >= 0) { const sway = (n - (items.length - 1) / 2) * 0.22; k.push(m ? [V(sway, 3.7, 9.4), V(0, 1.75, 0)] : [V(-1.2 + sway, 3.4, 7), V(-0.9 + sway * 0.4, 2.6, 0)]); }
       else k.push(m ? [V(0, 13, 26), V(0, 30, -60)] : [V(-6, 13, 22), V(-10, 27, -60)]);
     });
     return k;
   }
-  const present = () => (small() ? V(0, 3.75, 2.6) : V(1.05, 2.95, 1.7));
-  let path = keys(), front = present();
+  // Fit each screen into the free space beside (or above) its card, measured in pixels.
+  const depth = () => (small() ? 6.6 : 5.4);
+  let path = [], anchors = [], VW = 1, VH = 1;
+  function measure() {
+    path = keys();
+    const probe = new THREE.PerspectiveCamera(camera.fov, VW / VH, 0.1, 10), T = Math.tan((camera.fov * Math.PI) / 360) * depth(), unit = (2 * T) / VH;
+    anchors = beats.map((b, i) => {
+      if (i === 0) return 0;
+      const it = items.find((x) => x.beat === i);
+      if (!it) return stage.offsetHeight - innerHeight * 1.02;
+      const card = b.querySelector(".panel"), ph = card.offsetHeight; card.style.setProperty("--ph", ph + "px");
+      const top = parseFloat(getComputedStyle(card).top) || 0, r = card.getBoundingClientRect();
+      const bx = small() ? [16, VW - 16, 70, top - 34] : [r.right + 48, VW - 44, 76, innerHeight - 92];
+      it.fit = Math.min(((bx[1] - bx[0]) * unit) / (it.w + 0.14), ((bx[3] - bx[2]) * unit) / (it.h + 0.14), 2);
+      const cx = (bx[0] + bx[1]) / 2, cy = (bx[2] + bx[3]) / 2;
+      probe.position.copy(path[i][0]); probe.lookAt(path[i][1]);
+      it.front = V((cx - VW / 2) * unit, (VH / 2 - cy) * unit, -depth()).applyQuaternion(probe.quaternion).add(probe.position);
+      return b.offsetTop + (b.offsetHeight - ph) / 2 - top;
+    });
+  }
   const presentQ = new THREE.Quaternion();
 
   let u = 0, goal = 0, power = 1, powerGoal = 1, backup = 1, offAt = -1, time = 0, last = 0, raf = 0, seen = true;
@@ -227,10 +278,10 @@ function boot() {
 
   const HC = new THREE.Color("#f3cdb8"), HC_OFF = new THREE.Color("#6d93b5");
   function progress() {
-    const mid = innerHeight / 2, c = beats.map((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; });
-    if (c[0] >= mid) return 0;
-    for (let i = 1; i < c.length; i++) if (c[i] >= mid) return i - 1 + (mid - c[i - 1]) / (c[i] - c[i - 1]);
-    return c.length - 1;
+    const y = -stage.getBoundingClientRect().top;
+    if (y <= 0) return 0;
+    for (let i = 1; i < anchors.length; i++) if (y < anchors[i]) return i - 1 + (y - anchors[i - 1]) / (anchors[i] - anchors[i - 1]);
+    return anchors.length - 1;
   }
 
   function update(dt) {
@@ -249,7 +300,7 @@ function boot() {
     signMat.color.setScalar(0.2 + 0.8 * p); lamps.material.opacity = 0.08 + 0.92 * p;
     torch.intensity = (1 - power) * 26;
 
-    const w = 118; for (const b of buses) b.g.position.x = b.dir * ((((b.o + time * b.v) % w) + w) % w - w / 2);
+    const w = 118; for (const b of buses) { b.g.position.x = b.dir * ((((b.o + time * b.v) % w) + w) % w - w / 2); b.g.position.y = b.y + Math.sin(time * 1.6 + b.o) * 0.12; b.g.rotation.z = Math.sin(time * 1.1 + b.o) * 0.025; }
     cars.forEach((c, i) => (c.position.x = ((time * (i ? -7 : 7)) % 20)));
 
     // Camera
@@ -266,12 +317,14 @@ function boot() {
     let act = null, best = 0;
     for (const it of items) {
       const d = Math.abs(u - it.beat), a = ease(clamp((0.44 - d) / 0.26, 0, 1)); it.a = a;
-      it.g.position.lerpVectors(it.slot, front, a); it.g.position.y += Math.sin(a * Math.PI) * 0.55; it.g.quaternion.slerpQuaternions(it.slotQ, presentQ, a);
+      it.g.position.lerpVectors(it.slot, it.front, a); it.g.position.y += Math.sin(a * Math.PI) * 0.55; it.g.quaternion.slerpQuaternions(it.slotQ, presentQ, a);
       if (a > 0.98 && drift) it.g.position.y += Math.sin(time * 1.3) * 0.025;
-      it.g.scale.setScalar(mix(it.s, small() ? (it.h > 2 ? 1 : 0.98) : 1.12, a));
+      it.g.scale.setScalar(mix(it.s, it.fit, a));
+      const show = Math.round(clamp((0.35 - d) / 0.1, 0, 1) * 50) / 50;
+      if (show !== it.shown) { it.shown = show; it.card.style.opacity = show; it.card.classList.toggle("off", show < 0.5); }
       if (a > best) { best = a; act = it; }
     }
-    const lip = (it) => want.set(0, -(it.h / 2 + 0.07) * it.g.scale.y, 0).applyQuaternion(it.g.quaternion).add(it.g.position);
+    const lip = (it) => want.set(0, -(it.h / 2 + 0.07) * it.g.scale.y - 0.17, 0).applyQuaternion(it.g.quaternion).add(it.g.position);
     let open = 0.11;
     if (act) { lip(act); hold.quaternion.copy(act.g.quaternion); grip.copy(want); }
     else {
@@ -282,19 +335,43 @@ function boot() {
       else { const b = items.findIndex((it) => it.beat > u), A = items[b - 1], B = items[b], k = ease(clamp((u - A.beat - 0.44) / 0.12, 0, 1)); lip(A); t2.copy(want); lip(B); grip.lerpVectors(t2, want, k); grip.y += Math.sin(k * Math.PI) * 0.5; hold.quaternion.slerpQuaternions(A.g.quaternion, B.g.quaternion, k); }
     }
     up.set(0, 1, 0).applyQuaternion(hold.quaternion); pose(grip, up, open);
+    const spark = time - boltAt; if (spark > 0.07) { boltAt = time; strike(); } bolts.visible = drift === 0 || Math.sin(time * 2.1) > -0.55;
+    jarMat.color.setScalar(0.72 + 0.2 * Math.sin(time * 1.7)); floaters.forEach((f, i) => { f.m.position.y = f.y + Math.sin(time * 1.2 + i * 1.7) * 0.12; f.m.rotation.set(time * 0.5 + i, time * 0.7, 0); });
+    // The helper hovers beside whatever is on show.
+    if (act && best > 0.5) botTo.set(((act.w / 2) * act.g.scale.x - 0.35) * (small() ? -1 : 1), (act.h / 2) * act.g.scale.y + 0.34, 0.1).applyQuaternion(act.g.quaternion).add(act.g.position); else if (u < 0.6) botTo.set(small() ? 2.6 : 3.2, 3.4, 7.5); else botTo.set(1.6, 4.5, 1.4);
+    botTo.y += Math.sin(time * 1.9) * 0.05; bot.position.lerp(botTo, drift ? 1 - Math.exp(-dt * 4) : 1);
+    bot.lookAt(camera.position); bot.rotateY(pointer.sx * 0.5); bot.rotateX(pointer.sy * 0.25); bot.scale.setScalar(u < 0.6 ? 1.6 : 0.8); botEye.scale.y = time % 4.3 < 0.13 ? 0.15 : 1; botEye.position.x = pointer.sx * 0.06;
     torch.position.copy(grip).addScaledVector(up, 0.3).add(t1.set(0, 0.2, 0.9));
   }
   function draw() { renderer.render(scene, camera); }
-  function frame(now) { raf = 0; const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now; goal = progress(); update(dt); draw(); if (seen && !document.hidden && !reduce.matches) raf = requestAnimationFrame(frame); }
+  let slow = 0, ratio = 1, moved = 0, skip = false;
+  function frame(now) {
+    raf = 0;
+    if (seen && !document.hidden && !reduce.matches) raf = requestAnimationFrame(frame);
+    // Phones draw every other frame while nothing is being scrolled, to save battery.
+    if (small() && now - moved > 900 && (skip = !skip)) return;
+    const gap = last ? now - last : 16, dt = Math.min(0.05, gap / 1000); last = now;
+    // If the device struggles, lower the resolution a step at a time.
+    if (now - moved < 400 && gap < 200) { slow = slow * 0.95 + gap * 0.05; if (slow > 25 && ratio > 0.8) { ratio = Math.max(0.8, ratio - 0.25); slow = 14; renderer.setPixelRatio(ratio); } }
+    goal = progress(); update(dt); draw();
+  }
   function wake() { if (!raf && seen && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
 
   function size() {
     const r = canvas.parentElement.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height);
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small() ? 1.5 : 1.75)); renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.fov = small() ? 50 : 45; camera.updateProjectionMatrix(); path = keys(); front = present(); wake();
+    // Resizing a canvas blanks it, and phones fire resize whenever the address bar moves.
+    if (w !== VW || h !== VH) {
+      VW = w; VH = h; ratio = Math.min(devicePixelRatio || 1, small() ? 1.5 : 1.75);
+      renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
+      camera.aspect = w / h; camera.fov = small() ? 50 : 45; camera.updateProjectionMatrix();
+    }
+    measure(); wake();
   }
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); document.documentElement.classList.add("no-world"); });
+  canvas.addEventListener("webglcontextrestored", () => { document.documentElement.classList.remove("no-world"); wake(); });
+  if (document.fonts) document.fonts.ready.then(size);
   addEventListener("resize", size);
-  addEventListener("scroll", wake, { passive: true });
+  addEventListener("scroll", () => { moved = performance.now(); wake(); }, { passive: true });
   document.addEventListener("visibilitychange", wake);
   new IntersectionObserver((e) => { seen = e[0].isIntersecting; wake(); }).observe(stage);
   stage.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; pointer.on = true; pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; });
@@ -302,6 +379,6 @@ function boot() {
   light.hidden = false;
   light.addEventListener("click", () => { powerGoal = powerGoal ? 0 : 1; offAt = powerGoal ? -1 : time; light.textContent = powerGoal ? "Take the light" : "Bring back the light"; if (reduce.matches) { power = backup = powerGoal; } wake(); });
 
-  size(); document.documentElement.classList.add("has-world");
+  document.documentElement.classList.add("has-world"); size();
   if (reduce.matches) { goal = u = progress(); }
 }
