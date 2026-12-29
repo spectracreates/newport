@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Survive Monday | Oluwayomi Marvellous</title>
+<meta name="description" content="Wreck a working day and watch two companies cope. One runs on a group chat, the other on a shared system. Same staff, same orders, same bad luck." />
+<meta name="theme-color" content="#FFD23F" />
+<link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<a class="skip" href="#kitchen">Skip to the simulation</a>
+<header class="top">
+  <h1>Survive Monday</h1>
+  <p>Two catering companies get the same staff, the same orders and the same bad luck. One runs on a group chat. The other runs on a shared system. Go on, ruin their day.</p>
+</header>
+<main>
+  <section id="kitchen" aria-label="Simulation">
+    <div class="controls">
+      <div class="clockbar">
+        <output id="clock" aria-label="Time of day">8:00</output>
+        <button id="play" class="main" type="button">Start the day</button>
+        <button id="fast" type="button" aria-pressed="false">Faster</button>
+        <button id="reset" type="button">New day</button>
+      </div>
+      <div class="shocks" role="group" aria-label="Things that go wrong">
+        <button type="button" data-shock="light">Take the light</button>
+        <button type="button" data-shock="sick">Cook falls sick</button>
+        <button type="button" data-shock="supplier">Supplier is late</button>
+        <button type="button" data-shock="traffic">Block the bridge</button>
+        <button type="button" data-shock="change">Change an order</button>
+        <button type="button" data-shock="rush">Add a rush order</button>
+      </div>
+    </div>
+    <article class="company" data-mode="chat" aria-labelledby="h-chat">
+      <div class="head"><h2 id="h-chat">Group chat</h2><p class="tally"></p></div>
+      <div class="board"></div>
+      <p class="news" aria-live="off"></p>
+    </article>
+    <article class="company" data-mode="system" aria-labelledby="h-system">
+      <div class="head"><h2 id="h-system">Shared system</h2><p class="tally"></p></div>
+      <div class="board"></div>
+      <p class="news" aria-live="off"></p>
+    </article>
+    <ul class="key" aria-label="Ticket colours">
+      <li><i class="k waiting"></i>Ready to start</li><li><i class="k unseen"></i>Ready, but nobody has noticed</li><li><i class="k working"></i>Being worked on</li><li><i class="k late"></i>Past its deadline</li>
+    </ul>
+    <p id="verdict" class="verdict" role="status"></p>
+  </section>
+
+  <section class="proof" aria-labelledby="h-proof">
+    <h2 id="h-proof">One day could be luck. Run 500.</h2>
+    <p>Every setting is yours to argue with. Make the chat perfect and the system slow, and the system loses.</p>
+    <div class="sliders">
+      <label>Messages buried in the chat <output for="buried"></output><input id="buried" type="range" min="0" max="40" step="1" value="15" /></label>
+      <label>Average time to notice a message <output for="notice"></output><input id="notice" type="range" min="0" max="60" step="5" value="20" /></label>
+      <label>Time spent logging each step in the system <output for="logging"></output><input id="logging" type="range" min="0" max="20" step="1" value="3" /></label>
+      <label>Problems per day <output for="count"></output><input id="count" type="range" min="0" max="6" step="1" value="3" /></label>
+    </div>
+    <button id="run" class="main" type="button">Run 500 Mondays</button>
+    <div id="result" class="result" role="status"></div>
+  </section>
+
+  <section class="why" aria-labelledby="h-why">
+    <h2 id="h-why">What the system does differently</h2>
+    <dl>
+      <div><dt>Work cannot hide</dt><dd>A finished step lands in the next person’s queue. Nobody has to scroll back to find it.</dd></div>
+      <div><dt>The nearest deadline goes first</dt><dd>The chat crew starts whatever they saw first. The system crew starts whatever is due first.</dd></div>
+      <div><dt>Every job has an owner</dt><dd>When a cook goes home, the order goes straight back into the queue. In the chat, someone has to ask where it is.</dd></div>
+      <div><dt>Changes stick to the order</dt><dd>A client’s change is written on the ticket, so the cook cannot miss it.</dd></div>
+    </dl>
+    <h3>How far to trust this</h3>
+    <p>It is a model, not a study. The step times, buried messages and problem sizes are my assumptions, not data from a real company. Both sides share the same random draws, and the system pays a time cost for logging. Power cuts, traffic and late suppliers hit both sides equally.</p>
+    <p class="by">Built by <a href="/">Oluwayomi Marvellous</a>, who runs operations and builds the systems behind them. <a href="https://github.com/spectracreates/newport/tree/main/public/survive-monday">Read the code</a></p>
+  </section>
+</main>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

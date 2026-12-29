@@ -72,6 +72,15 @@
           </div>
 
           <div class="parts">
+            <button class="part part-monday" type="button" data-case="monday" aria-haspopup="dialog" aria-label="Survive Monday, open project">
+              <span class="tape">SURVIVE MONDAY</span>
+              <span class="part-media browser light">
+                <span class="browser-bar" aria-hidden="true"><i></i><i></i><i></i></span>
+                <img src="/media/monday-boards.webp" alt="" width="1440" height="900" loading="lazy" decoding="async" />
+              </span>
+              <span class="part-line">Wreck a working day and see which company copes: the one on a group chat, or the one on a system.</span>
+            </button>
+
             <button class="part part-pulse" type="button" data-case="pulse" aria-haspopup="dialog" aria-label="Pulse Studio, open project">
               <span class="tape">PULSE STUDIO</span>
               <span class="part-media portrait">
@@ -243,6 +252,25 @@
     </dialog>
 
     <!-- Case studies -->
+    <template id="case-monday">
+      <div class="case-media">
+        <img src="/media/monday-boards.webp" alt="Two boards from the same day. In the group chat company several tickets are red or unnoticed; in the shared system company more orders are delivered on time." width="1440" height="900" />
+      </div>
+      <div class="case-copy">
+        <span class="tape">SURVIVE MONDAY</span>
+        <h2 id="case-title" class="heading">Same people, same bad luck, different system.</h2>
+        <p>I run operations, so I built the argument I make at work. Two catering companies get the same orders and the same problems. You take the light, send a cook home or block the bridge, and watch both cope minute by minute.</p>
+        <ul class="facts">
+          <li>Both sides share the same random draws, so neither gets easier work</li>
+          <li>The system pays a time cost for logging every step</li>
+          <li>Change the assumptions and run 500 days; with a perfect chat and slow logging, the system loses</li>
+          <li>The simulation is separate from the interface and covered by automated tests</li>
+        </ul>
+        <p class="stack">Vanilla JS, seeded simulation, Node test runner</p>
+        <p class="case-links"><a class="btn btn-ink" href="/survive-monday/">Ruin a Monday</a><a href="https://github.com/spectracreates/newport/tree/main/public/survive-monday" target="_blank" rel="noreferrer">Read the code</a></p>
+      </div>
+    </template>
+
     <template id="case-pulse">
       <div class="case-media">
         <video src="/media/pulse-studio.mp4" poster="/media/pulse-poster.jpg" controls playsinline preload="none" width="540" height="960"></video>
