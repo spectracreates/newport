@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Agent Black Box | Oluwayomi Marvellous</title>
+<meta name="description" content="A flight recorder for AI agents. Replay every step, find the one that went wrong, change it and watch the outcome change." />
+<meta name="theme-color" content="#F4511E" />
+<link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<a class="skip" href="#box">Skip to the recorder</a>
+<header>
+  <h1>Agent Black Box</h1>
+  <p>A flight recorder for software agents. This one answers refund requests for a cake shop, and it has just made an expensive mistake. Find the step that caused it, change that step, and see what would have happened.</p>
+</header>
+<main id="box">
+  <div class="cases" role="group" aria-label="Choose an incident"></div>
+  <section class="flight" aria-labelledby="t1">
+    <div class="line"><h2 id="t1">What happened</h2><p class="verdict" id="v1" role="status"></p></div>
+    <ol class="tape" id="tape1"></ol>
+  </section>
+  <section class="panel" aria-labelledby="ptitle">
+    <div><h2 id="ptitle"></h2><p id="pwhy"></p></div>
+    <pre id="pdata" tabindex="0" aria-label="Recorded data"></pre>
+    <form id="edit"><label for="value">Change what was recorded here</label><select id="value"></select><button class="solid">Rewind and rerun from here</button></form>
+  </section>
+  <section class="flight" id="second" hidden aria-labelledby="t2">
+    <div class="line"><h2 id="t2">What would have happened</h2><p class="verdict" id="v2" role="status"></p></div>
+    <ol class="tape" id="tape2"></ol>
+  </section>
+  <section class="guards" aria-labelledby="gt">
+    <h2 id="gt">Fix the agent, not just the day</h2>
+    <p>Rewinding explains one mistake. These rules stop it from happening again.</p>
+    <div id="guards"></div>
+    <p id="score" class="score" role="status"></p>
+  </section>
+  <section class="notes" aria-labelledby="nt">
+    <h2 id="nt">How it works</h2>
+    <p>Each step is saved with its input, its result and the reason for it. The agent decides its next step only from that recording. So the box can cut the recording at any point, put in a different result, and let the agent carry on from there.</p>
+    <p>The agent here is a small rule-based program, not a language model, and the shop is made up. That keeps every replay exact. With a real model you would also record each model response, because the same prompt can give a different answer.</p>
+    <p>Built by <a href="/">Oluwayomi Marvellous</a>. <a href="https://github.com/spectracreates/newport/tree/main/public/agent-black-box">Read the code</a></p>
+  </section>
+</main>
+<script src="engine.js"></script><script src="app.js"></script>
+</body></html>

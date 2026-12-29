@@ -81,6 +81,24 @@
               <span class="part-line">Wreck a working day and see which company copes: the one on a group chat, or the one on a system.</span>
             </button>
 
+            <button class="part part-blackbox" type="button" data-case="blackbox" aria-haspopup="dialog" aria-label="Agent Black Box, open project">
+              <span class="tape">AGENT BLACK BOX</span>
+              <span class="part-media browser light">
+                <span class="browser-bar" aria-hidden="true"><i></i><i></i><i></i></span>
+                <img src="/media/blackbox-card.webp" alt="" width="1440" height="900" loading="lazy" decoding="async" />
+              </span>
+              <span class="part-line">A flight recorder for AI agents. Rewind to the mistake, change it, rerun.</span>
+            </button>
+
+            <button class="part part-bank" type="button" data-case="bank" aria-haspopup="dialog" aria-label="Break My Bank, open project">
+              <span class="tape">BREAK MY BANK</span>
+              <span class="part-media browser light">
+                <span class="browser-bar" aria-hidden="true"><i></i><i></i><i></i></span>
+                <img src="/media/bank-card.webp" alt="" width="1440" height="900" loading="lazy" decoding="async" />
+              </span>
+              <span class="part-line">Crash it, double-tap it, cut the network. One bank never loses a naira.</span>
+            </button>
+
             <button class="part part-pulse" type="button" data-case="pulse" aria-haspopup="dialog" aria-label="Pulse Studio, open project">
               <span class="tape">PULSE STUDIO</span>
               <span class="part-media portrait">
@@ -268,6 +286,44 @@
         </ul>
         <p class="stack">Vanilla JS, seeded simulation, Node test runner</p>
         <p class="case-links"><a class="btn btn-ink" href="/survive-monday/">Ruin a Monday</a><a href="https://github.com/spectracreates/newport/tree/main/public/survive-monday" target="_blank" rel="noreferrer">Read the code</a></p>
+      </div>
+    </template>
+
+    <template id="case-blackbox">
+      <div class="case-media">
+        <img src="/media/blackbox-card.webp" alt="Agent Black Box showing a five-step recording. The third step, looking up the order, is marked as the place it went wrong." width="1440" height="900" />
+      </div>
+      <div class="case-copy">
+        <span class="tape">AGENT BLACK BOX</span>
+        <h2 id="case-title" class="heading">Find the step where the agent went wrong.</h2>
+        <p>A software agent handles refunds for a cake shop and makes three expensive mistakes. The box records every step with its input, result and reason, so you can rewind, change one thing and watch the outcome change.</p>
+        <ul class="facts">
+          <li>Points at the first step that caused the problem</li>
+          <li>Reruns from any step and shows both outcomes together</li>
+          <li>Three safety rules take the agent from 0 of 3 incidents right to 3 of 3</li>
+          <li>Uses a small rule-based agent, so every replay is exact</li>
+        </ul>
+        <p class="stack">Vanilla JS, event sourcing, Node test runner</p>
+        <p class="case-links"><a class="btn btn-ink" href="/agent-black-box/">Open the box</a><a href="https://github.com/spectracreates/newport/tree/main/public/agent-black-box" target="_blank" rel="noreferrer">Read the code</a></p>
+      </div>
+    </template>
+
+    <template id="case-bank">
+      <div class="case-media">
+        <img src="/media/bank-card.webp" alt="Two banks side by side. The careless bank is stamped as out of balance and the careful bank is stamped Balanced." width="1440" height="900" />
+      </div>
+      <div class="case-copy">
+        <span class="tape">BREAK MY BANK</span>
+        <h2 id="case-title" class="heading">Attack it. Then count the money.</h2>
+        <p>Two pretend banks take the same payments over the same bad network. You pull the plug, cut the connection and double-tap Send. One bank loses money. The other checks out every time.</p>
+        <ul class="facts">
+          <li>Payment IDs make retries safe</li>
+          <li>One journal entry holds both sides of a payment, and the server rebuilds from the journal after a crash</li>
+          <li>An automated test runs 2,000 random bad days and checks every balance</li>
+          <li>Run 1,000 more in your own browser and replay the worst one</li>
+        </ul>
+        <p class="stack">Vanilla JS, Canvas, discrete-event simulation, Node test runner</p>
+        <p class="case-links"><a class="btn btn-ink" href="/break-my-bank/">Break the bank</a><a href="https://github.com/spectracreates/newport/tree/main/public/break-my-bank" target="_blank" rel="noreferrer">Read the code</a></p>
       </div>
     </template>
 

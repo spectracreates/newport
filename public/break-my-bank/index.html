@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Break My Bank | Oluwayomi Marvellous</title>
+<meta name="description" content="Attack two pretend banks with crashes, dead networks and double taps. One loses money. One does not." />
+<meta name="theme-color" content="#1D3FA6" />
+<link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<a class="skip" href="#banks">Skip to the banks</a>
+<header>
+  <h1>Break My Bank</h1>
+  <p>Two pretend banks take the same payments from the same four customers. Attack them. One will lose track of the money. The other should never be a naira out.</p>
+</header>
+<main>
+  <section id="banks" aria-label="Simulation">
+    <div class="attacks" role="group" aria-label="Attacks">
+      <button type="button" data-do="double">Double-tap Send</button>
+      <button type="button" data-do="net">Cut the network</button>
+      <button type="button" data-do="plug">Pull the plug</button>
+      <button type="button" data-do="rush">Rush one account</button>
+      <button type="button" data-do="all" class="all">All at once</button>
+    </div>
+    <div class="pair">
+      <article class="slip careless" aria-labelledby="b1">
+        <div class="top"><h2 id="b1">Careless bank</h2><strong class="stamp" role="status"></strong></div>
+        <canvas height="150" role="img" aria-label="Payments travelling between customers and the careless bank’s server"></canvas>
+        <dl class="accounts"></dl><p class="facts"></p>
+      </article>
+      <article class="slip careful" aria-labelledby="b2">
+        <div class="top"><h2 id="b2">Careful bank</h2><strong class="stamp" role="status"></strong></div>
+        <canvas height="150" role="img" aria-label="Payments travelling between customers and the careful bank’s server"></canvas>
+        <dl class="accounts"></dl><p class="facts"></p>
+      </article>
+    </div>
+    <div class="tools"><button type="button" id="pause">Pause</button><button type="button" id="reset">Start again</button><p id="mode">Payments keep arriving by themselves.</p></div>
+  </section>
+  <section class="proof" aria-labelledby="h1000">
+    <h2 id="h1000">Attack both banks 1,000 times</h2>
+    <p>Each round is a random bad day: at least 25 payments and three to six attacks. Your browser runs every one now, then counts the money.</p>
+    <button type="button" id="run" class="solid">Run 1,000 bad days</button>
+    <div id="result" role="status"></div>
+  </section>
+  <section class="how" aria-labelledby="hhow">
+    <h2 id="hhow">Why the careful bank holds</h2>
+    <dl>
+      <div><dt>Every payment has its own ID</dt><dd>If a customer taps twice, or the app tries again, the server recognises the ID and returns the first answer.</dd></div>
+      <div><dt>Both sides are written together</dt><dd>The debit and the credit are one journal entry. A crash can’t leave half a payment behind.</dd></div>
+      <div><dt>The journal is the bank</dt><dd>Balances live in memory. After a crash, the server works them out again from the journal.</dd></div>
+      <div><dt>One payment at a time</dt><dd>Two payments can’t read the same old balance and overwrite each other.</dd></div>
+    </dl>
+    <p>This is a simulation in your browser. No real money, bank or customer is involved. Processing one payment at a time keeps it simple; a large bank would split accounts across many servers.</p>
+    <p>Built by <a href="/">Oluwayomi Marvellous</a>. <a href="https://github.com/spectracreates/newport/tree/main/public/break-my-bank">Read the code</a></p>
+  </section>
+</main>
+<script src="engine.js"></script><script src="app.js"></script>
+</body></html>
