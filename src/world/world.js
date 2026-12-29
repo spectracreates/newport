@@ -315,7 +315,7 @@ function boot() {
       if (!it) return stage.offsetHeight - innerHeight * 1.02;
       const card = b.querySelector(".panel"), ph = card.offsetHeight; card.style.setProperty("--ph", ph + "px");
       const top = parseFloat(getComputedStyle(card).top) || 0, r = card.getBoundingClientRect();
-      const bx = small() ? [16, VW - 16, 70, top - 34] : [r.right + 48, VW - 44, 76, innerHeight - 92];
+      const bx = small() ? [16, VW - 16, 72, top - 34] : [r.right + 48, VW - 44, 76, innerHeight - 92];
       it.fit = Math.min(((bx[1] - bx[0]) * unit) / (it.w + 0.14), ((bx[3] - bx[2]) * unit) / (it.h + 0.14), 2);
       const cx = (bx[0] + bx[1]) / 2, cy = (bx[2] + bx[3]) / 2;
       probe.position.copy(path[i][0]); probe.lookAt(path[i][1]);
@@ -327,6 +327,8 @@ function boot() {
 
   let u = 0, goal = 0, power = 1, powerGoal = 1, backup = 1, offAt = -1, time = 0, last = 0, raf = 0, seen = true;
   const pointer = { x: 0, y: 0, sx: 0, sy: 0, on: false };
+  let shownVeil = 1, shownLit = 1;
+  const light = document.querySelector("#light");
   const camP = V(0, 0, 0), camL = V(0, 0, 0), up = V(0, 1, 0), grip = V(0, 3, 1), want = V(0, 0, 0);
 
   const HC = new THREE.Color("#f3cdb8"), HC_OFF = new THREE.Color("#6d93b5");
@@ -360,9 +362,16 @@ function boot() {
     cars.forEach((c, i) => (c.position.x = ((time * (i ? -7 : 7)) % 20)));
 
     // Camera
-    const i = clamp(Math.floor(u), 0, path.length - 1), j = Math.min(i + 1, path.length - 1), f = ease(clamp(u - i, 0, 1));
+    const i = clamp(Math.floor(u), 0, path.length - 1), j = Math.min(i + 1, path.length - 1);
+    let f = ease(clamp(u - i, 0, 1));
+    // Phones never fly between the street and the bench: a tall screen would show only sky and a cropped sign.
+    // The picture fades out, the camera moves while nobody sees it, and the picture fades back in.
+    let veil = 1;
+    if (small() && i !== j && (i === 0 || j === path.length - 1)) { const at = i === 0 ? 0.42 : 0.58, k = u - i; f = k < at ? 0 : 1; veil = clamp((Math.abs(k - at) - 0.02) / 0.1, 0, 1); }
+    const lit = small() ? clamp(1 - (u - 0.1) / 0.15, 0, 1) : 1; if (lit !== shownLit) { shownLit = lit; light.style.opacity = lit; light.style.visibility = lit ? "" : "hidden"; }
+    if (veil !== shownVeil) { shownVeil = veil; canvas.style.opacity = veil; }
     camP.lerpVectors(path[i][0], path[j][0], f); camL.lerpVectors(path[i][1], path[j][1], f);
-    if (i === 0) camP.y -= Math.sin(f * Math.PI) * 0.5; // duck under the signboard
+    if (i === 0 && !small()) camP.y -= Math.sin(f * Math.PI) * 0.5; // duck under the signboard
     pointer.sx += (pointer.x - pointer.sx) * (1 - Math.exp(-dt * 4)); pointer.sy += (pointer.y - pointer.sy) * (1 - Math.exp(-dt * 4));
     const drift = reduce.matches ? 0 : 1, amt = u < 0.5 ? 1.1 : 0.32;
     camera.position.set(camP.x + pointer.sx * amt * drift, camP.y - pointer.sy * amt * 0.5 * drift, camP.z);
@@ -372,11 +381,11 @@ function boot() {
     presentQ.copy(camera.quaternion);
     let act = null, best = 0;
     for (const it of items) {
-      const d = Math.abs(u - it.beat), a = ease(clamp((0.44 - d) / 0.26, 0, 1)); it.a = a;
+      const d = Math.abs(u - it.beat), a = small() ? ease(clamp((0.47 - d) / 0.17, 0, 1)) : ease(clamp((0.44 - d) / 0.26, 0, 1)); it.a = a;
       it.g.position.lerpVectors(it.slot, it.front, a); it.g.position.y += Math.sin(a * Math.PI) * 0.55; it.g.quaternion.slerpQuaternions(it.slotQ, presentQ, a);
       if (a > 0.98 && drift) it.g.position.y += Math.sin(time * 1.3) * 0.025;
       it.g.scale.setScalar(mix(it.s, it.fit, a));
-      const show = Math.round(clamp((0.35 - d) / 0.1, 0, 1) * 50) / 50;
+      const show = Math.round(clamp(((small() ? 0.47 : 0.35) - d) / (small() ? 0.07 : 0.1), 0, 1) * 50) / 50;
       if (show !== it.shown) { it.shown = show; it.card.style.opacity = show; it.card.classList.toggle("off", show < 0.5); }
       if (a > best) { best = a; act = it; }
     }
@@ -394,9 +403,9 @@ function boot() {
     const spark = time - boltAt; if (spark > 0.07) { boltAt = time; strike(); } bolts.visible = drift === 0 || Math.sin(time * 2.1) > -0.55;
     jarMat.color.setScalar(0.72 + 0.2 * Math.sin(time * 1.7)); floaters.forEach((f, i) => { f.m.position.y = f.y + Math.sin(time * 1.2 + i * 1.7) * 0.12; f.m.rotation.set(time * 0.5 + i, time * 0.7, 0); });
     // The helper hovers beside whatever is on show.
-    if (act && best > 0.5) botTo.set(((act.w / 2) * act.g.scale.x - 0.35) * (small() ? -1 : 1), (act.h / 2) * act.g.scale.y + 0.34, 0.1).applyQuaternion(act.g.quaternion).add(act.g.position); else if (u < 0.6) botTo.set(small() ? 2.6 : 3.2, 3.4, 7.5); else botTo.set(1.6, 4.5, 1.4);
+    if (act && best > 0.5) botTo.set(((act.w / 2) * act.g.scale.x - 0.35) * (small() ? -1 : 1), (act.h / 2) * act.g.scale.y + 0.34, 0.1).applyQuaternion(act.g.quaternion).add(act.g.position); else if (u < (small() ? 0.42 : 0.6)) botTo.set(small() ? 2.6 : 3.2, 3.4, 7.5); else botTo.set(1.6, 4.5, 1.4);
     botTo.y += Math.sin(time * 1.9) * 0.05; bot.position.lerp(botTo, drift ? 1 - Math.exp(-dt * 4) : 1);
-    bot.lookAt(camera.position); bot.rotateY(pointer.sx * 0.5); bot.rotateX(pointer.sy * 0.25); bot.scale.setScalar(u < 0.6 ? 1.6 : 0.8); botEye.scale.y = time % 4.3 < 0.13 ? 0.15 : 1; botEye.position.x = pointer.sx * 0.06;
+    bot.lookAt(camera.position); bot.rotateY(pointer.sx * 0.5); bot.rotateX(pointer.sy * 0.25); bot.scale.setScalar(u < (small() ? 0.42 : 0.6) ? 1.6 : 0.8); botEye.scale.y = time % 4.3 < 0.13 ? 0.15 : 1; botEye.position.x = pointer.sx * 0.06;
     torch.position.copy(grip).addScaledVector(up, 0.3).add(t1.set(0, 0.2, 0.9));
   }
   function draw() { renderer.render(scene, camera); }
@@ -435,7 +444,6 @@ function boot() {
   document.addEventListener("visibilitychange", wake);
   new IntersectionObserver((e) => { seen = e[0].isIntersecting; wake(); }).observe(stage);
   stage.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; pointer.on = true; pointer.x = (e.clientX / innerWidth) * 2 - 1; pointer.y = (e.clientY / innerHeight) * 2 - 1; });
-  const light = document.querySelector("#light");
   light.hidden = false;
   light.addEventListener("click", () => { powerGoal = powerGoal ? 0 : 1; offAt = powerGoal ? -1 : time; light.textContent = powerGoal ? "Take the light" : "Bring back the light"; if (reduce.matches) { power = backup = powerGoal; } wake(); });
 

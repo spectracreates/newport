@@ -578,7 +578,7 @@ img, video { display: block; max-width: 100%; }
 .panel:focus-within { opacity: 1 !important; }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .beat { align-items: end; padding-bottom: 92px; }
-  .beat.opening { align-items: start; padding-top: 100px; margin-bottom: 75svh; }
+  .beat.opening { align-items: start; padding-top: 100px; margin-bottom: 0; }
   .has-world .beat.project { min-height: 125svh; padding-bottom: 0; }
   .has-world .beat.project .panel { top: calc(100svh - var(--ph, 240px) - 14px); }
   .panel { width: 100%; padding: 24px 18px 14px; }
@@ -588,9 +588,9 @@ img, video { display: block; max-width: 100%; }
   .panel-links .btn { width: auto; flex: 1; padding-inline: 14px; }
   .stage .display { font-size: clamp(2.4rem, 11.4vw, 3.4rem); }
   .hello .lede { margin: 12px 0 18px; font-size: 1.0625rem; line-height: 1.45; }
-  /* Starts at the foot of the first screen, then rides up and stays in the top corner. */
-  .track.over { top: calc(100svh - 62px); }
-  .power { margin-right: 14px; top: 12px; height: 44px; padding: 0 15px; font-size: .94rem; }
+  /* Sits at the foot of the first screen and scrolls away with it. */
+  .track.over { top: calc(100svh - 64px); bottom: auto; }
+  .power { position: relative; margin-right: 14px; top: 0; height: 44px; padding: 0 15px; font-size: .94rem; }
   .top { padding-left: calc(var(--gutter) + 4px); }
   .top nav { gap: 0 11px; flex-wrap: nowrap; }
   .top nav a { font-size: .94rem; }
