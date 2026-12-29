@@ -578,7 +578,7 @@ img, video { display: block; max-width: 100%; }
 .panel:focus-within { opacity: 1 !important; }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .beat { align-items: end; padding-bottom: 92px; }
-  .beat.opening { align-items: start; padding-top: 100px; }
+  .beat.opening { align-items: start; padding-top: 100px; margin-bottom: 75svh; }
   .has-world .beat.project { min-height: 125svh; padding-bottom: 0; }
   .has-world .beat.project .panel { top: calc(100svh - var(--ph, 240px) - 14px); }
   .panel { width: 100%; padding: 24px 18px 14px; }

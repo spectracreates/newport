@@ -119,8 +119,32 @@ function boot() {
   const lamps = points(lampPos, "#ffcf87", 4);
   const cars = [points(Array.from({ length: 26 * 3 }, (_, i) => (i % 3 === 0 ? rand() * 280 - 140 : i % 3 === 1 ? 7 : -75.4)), "#fff2cf", 3), points(Array.from({ length: 26 * 3 }, (_, i) => (i % 3 === 0 ? rand() * 280 - 140 : i % 3 === 1 ? 7 : -76.6)), "#ff5a3c", 3)];
 
+  /* Hand-painted lettering and cloth */
+  const painted = [];
+  function paint(w, h, pxW, draw2d, x, y, z, ry = 0, parent = scene, glow = false) {
+    const c = document.createElement("canvas"); c.width = pxW; c.height = Math.round((pxW * h) / w);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const mat = new (glow ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ map: tex, transparent: true });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; parent.add(m);
+    const go = () => { const g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); draw2d(g, c.width, c.height); tex.needsUpdate = true; }; go(); painted.push(go); return mat;
+  }
+  const words = (g, t, x, y, px, color, wide) => { g.font = `800 ${px}px "Bricolage Grotesque", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = color; g.fillText(t, x, y, wide); };
+  // Adire: indigo cloth, resist-dyed. The pattern is drawn from circles, combs and dots.
+  function adire(g, W, H, n) {
+    g.fillStyle = "#1b2a6b"; g.fillRect(0, 0, W, H); const s = W / n; g.strokeStyle = g.fillStyle = "#cfdcf5";
+    for (let r = 0; r * s < H; r++) for (let k = 0; k < n; k++) {
+      const x = k * s, y = r * s, cx = x + s / 2, cy = y + s / 2; g.lineWidth = s * 0.035; g.strokeRect(x + s * 0.05, y + s * 0.05, s * 0.9, s * 0.9);
+      const t = (r * 3 + k * 2) % 4;
+      if (t === 0) for (let i = 1; i < 5; i++) { g.beginPath(); g.arc(cx, cy, s * 0.085 * i, 0, 7); g.stroke(); }
+      if (t === 1) for (let i = 0; i < 8; i++) { g.beginPath(); g.ellipse(cx + Math.cos(i * 0.785) * s * 0.2, cy + Math.sin(i * 0.785) * s * 0.2, s * 0.14, s * 0.05, i * 0.785, 0, 7); g.fill(); }
+      if (t === 2) for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(x + s * 0.14, y + s * (0.2 + i * 0.12)); g.lineTo(cx, y + s * (0.12 + i * 0.12)); g.lineTo(x + s * 0.86, y + s * (0.2 + i * 0.12)); g.stroke(); }
+      if (t === 3) for (let i = 0; i < 25; i++) { g.beginPath(); g.arc(x + s * (0.2 + (i % 5) * 0.15), y + s * (0.2 + Math.floor(i / 5) * 0.15), s * 0.035, 0, 7); g.fill(); }
+    }
+  }
+
   /* Danfos. They fly now. */
   const GLOW = new THREE.MeshBasicMaterial({ color: "#8fe9ff" });
+  const SAY = ["NO SHAKING", "KETU  MILE 12", "E GO BE", "OSHODI  LEKKI", "SLOW BUT SURE", "NO TIME", "GOD IS GOOD"]; let said = 0;
   function bus() {
     const parts = new Map(), g = new THREE.Group();
     const p = (geo, c, m) => { const q = geo.index ? geo.toNonIndexed() : geo; q.deleteAttribute("uv"); q.applyMatrix4(m); (parts.get(c) || parts.set(c, []).get(c)).push(q); };
@@ -131,9 +155,30 @@ function boot() {
     parts.forEach((list, c) => { const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ color: c, flatShading: true })); m.castShadow = true; g.add(m); });
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 1.5), new THREE.MeshBasicMaterial({ color: "#fff3c4" })); lamp.position.set(2.32, 0.98, 0); g.add(lamp);
     for (const x of [-1.45, 1.45]) { const pad = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 1.9), GLOW); pad.position.set(x, 0.24, 0); g.add(pad); }
+    // Every danfo carries a slogan and its route.
+    const say = SAY[said++ % SAY.length];
+    for (const f of [1, -1]) paint(3.6, 0.42, 512, (c, W, H) => words(c, say, W / 2, H / 2 + 2, 50, "#151515", W - 20), -0.2, 1.28, f * 0.965, f > 0 ? 0 : Math.PI, g);
     scene.add(g); return g;
   }
-  const buses = [[0, 1, 11, 5.2, 0.5], [55, 1, 11, 5.2, 0.5], [20, -1, 15.2, 4.3, 0.5], [84, -1, 15.2, 4.3, 0.5], [40, 1, -12, 6.5, 10.6], [96, -1, -26, 5, 19], [18, -1, -26, 5, 17]].map(([o, dir, z, v, y]) => { const g = bus(); g.rotation.y = dir > 0 ? 0 : Math.PI; g.position.z = z; return { g, o, dir, v, y }; });
+  const buses = [[0, 1, 11, 5.2, 0.5], [55, 1, 11, 5.2, 0.5], [20, -1, 15.2, 4.3, 0.5], [84, -1, 15.2, 4.3, 0.5], [40, 1, -12, 6.5, 10.6], [96, -1, -26, 5, 19], [18, -1, -26, 5, 17]].map(([o, dir, z, v, y]) => { const g = bus(); g.rotation.y = dir > 0 ? 0 : Math.PI; g.position.z = z; return { g, o, dir, v, y, z }; });
+
+  /* Street life: suya spot, buka umbrella, a wall that is not for sale */
+  box(3.6, 0.9, 1.4, "#7d3b26", 11.6, 0.6, 7.2); box(3.9, 0.12, 1.7, "#2a2320", 11.6, 1.1, 7.2);
+  for (const x of [9.8, 13.4]) box(0.12, 3.6, 0.12, "#3a2c24", x, 1.9, 6.4);
+  box(4.4, 0.12, 2.6, "#c43c25", 11.6, 3.72, 7, 0, 0.12); for (let i = 0; i < 6; i++) box(0.36, 0.13, 2.62, "#f2efe4", 9.8 + i * 0.73, 3.73, 7, 0, 0.12);
+  for (let i = 0; i < 9; i++) { const x = 10.2 + i * 0.35; box(0.03, 0.03, 0.9, "#d9b07a", x, 1.3, 7.2); box(0.13, 0.1, 0.5, "#8a3a20", x, 1.32, 7.1); }
+  const coals = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.05, 1), new THREE.MeshBasicMaterial({ color: "#ff5a1f" })); coals.position.set(11.6, 1.19, 7.2); scene.add(coals);
+  const suya = paint(3, 0.8, 384, (g, W, H) => { g.fillStyle = "#141414"; g.fillRect(0, 0, W, H); words(g, "SUYA SPOT", W / 2, H / 2 + 4, 66, "#ffd24a", W - 24); }, 11.6, 4.4, 7.4, 0, scene, true);
+  const smokeGeo = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(16 * 3), 3));
+  const puff = document.createElement("canvas"); puff.width = puff.height = 64; { const g = puff.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(255,240,225,.55)"); r.addColorStop(1, "rgba(255,240,225,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
+  const smoke = new THREE.Points(smokeGeo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(puff), size: 2.6, transparent: true, depthWrite: false, opacity: 0.32 })); smoke.frustumCulled = false; scene.add(smoke);
+  paint(8.6, 2.5, 768, (g, W, H) => { words(g, "THIS HOUSE IS", W / 2, H * 0.28, 84, "#f2efe4", W - 20); words(g, "NOT FOR SALE", W / 2, H * 0.72, 84, "#f2efe4", W - 20); }, 6.68, 3.4, 0.2, Math.PI / 2);
+  cyl(0.05, 0.05, 3.2, "#c9cfcc", -10.2, 1.8, 6.4, 6); // buka umbrella, green and white
+  for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, t = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([0, 3.7, 0, Math.cos(a) * 1.7, 2.95, Math.sin(a) * 1.7, Math.cos(a + 0.785) * 1.7, 2.95, Math.sin(a + 0.785) * 1.7, 0, 3.7, 0, Math.cos(a + 0.785) * 1.7, 2.95, Math.sin(a + 0.785) * 1.7, Math.cos(a) * 1.7, 2.95, Math.sin(a) * 1.7], 3)); t.computeVertexNormals(); add(t, i % 2 ? "#f2efe4" : "#0f8a4b", at(-10.2, 0, 6.4)); }
+  box(1.5, 0.7, 0.8, "#8a6844", -10.2, 0.55, 6.4); cyl(0.32, 0.26, 0.42, "#c9cfcc", -10.5, 1.1, 6.4, 14); cyl(0.26, 0.26, 0.04, "#e8562a", -10.5, 1.31, 6.4, 14); cyl(0.26, 0.2, 0.34, "#c9cfcc", -9.85, 1.06, 6.4, 14);
+  // Party bulbs from the workshop to both poles
+  const bulbsPos = []; for (const [x1, x2] of [[6.8, 21]]) for (let k = 0; k <= 16; k++) { const t = k / 16; bulbsPos.push(mix(x1, x2, t), 6.6 - 4 * 0.75 * t * (1 - t), 6.2); }
+  const party = points(bulbsPos, "#ffe08a", 5);
 
   /* The workshop */
   const W = 13, D = 10, H = 6;
@@ -154,6 +199,7 @@ function boot() {
   const signTex = new THREE.CanvasTexture(sign); signTex.colorSpace = THREE.SRGBColorSpace; signTex.anisotropy = 4;
   const signMat = new THREE.MeshBasicMaterial({ map: signTex });
   const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.4), signMat); signMesh.position.set(0, H + 1, 4.97); scene.add(signMesh);
+  if (document.fonts) document.fonts.load('800 60px "Bricolage Grotesque"').then(() => painted.forEach((f) => f()));
   const paintSign = () => { const c = sign.getContext("2d"); c.fillStyle = "#121212"; c.fillRect(0, 0, 1024, 160); c.fillStyle = "#f4f1ea"; c.font = '800 118px "Bricolage Grotesque", sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("MARVEL’S WORKSHOP", 512, 88, 960); signTex.needsUpdate = true; };
   paintSign(); if (document.fonts) document.fonts.load('800 118px "Bricolage Grotesque"').then(paintSign);
 
@@ -161,7 +207,7 @@ function boot() {
   const LIQUID = ["#ff8a3c", "#ffd24a", "#7fe3ff", "#ff7fa8"];
   const jarMat = new THREE.MeshBasicMaterial({ color: "#fff" }), jarMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.21, 0.21, 0.5, 12), jarMat, jars.length);
   jars.forEach((j, i) => { jarMesh.setMatrixAt(i, at(j[0], j[1], j[2])); jarMesh.setColorAt(i, new THREE.Color(LIQUID[Math.floor(j[3] * 4)])); cyl(0.14, 0.23, 0.16, "#2f3a3a", j[0], j[1] + 0.33, j[2], 12); }); scene.add(jarMesh);
-  const COIL = V(4.35, 3.75, -3.6);
+  const COIL = V(4.2, 3.35, -3.3);
   cyl(0.5, 0.6, 0.5, "#2f3a3a", COIL.x, 0.45, COIL.z, 16); cyl(0.16, 0.2, 2.9, "#b9693a", COIL.x, 2.1, COIL.z, 14); for (let y = 1; y < 3.4; y += 0.24) cyl(0.24, 0.24, 0.07, "#d88a4e", COIL.x, y, COIL.z, 14);
   add(new THREE.TorusGeometry(0.52, 0.17, 10, 24), "#c9cfcc", at(COIL.x, COIL.y, COIL.z, 0, Math.PI / 2));
   const boltGeo = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * 14 * 3), 3));
@@ -183,7 +229,7 @@ function boot() {
   /* A small helper that hovers around and watches you */
   const bot = new THREE.Group(), botEye = new THREE.Group();
   { const M = (g, c, x, y, z, basic) => { const m = new THREE.Mesh(g, basic ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, y, z); return m; };
-    bot.add(M(new THREE.BoxGeometry(0.62, 0.44, 0.44), "#f2efe4", 0, 0, 0), M(new THREE.BoxGeometry(0.5, 0.3, 0.04), "#121a1c", 0, 0, 0.23), M(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 6), "#23292b", 0, 0.33, 0), M(new THREE.SphereGeometry(0.06, 8, 8), "#ff6a10", 0, 0.47, 0, 1), M(new THREE.BoxGeometry(0.12, 0.08, 0.5), "#ff6a10", -0.38, 0, 0), M(new THREE.BoxGeometry(0.12, 0.08, 0.5), "#ff6a10", 0.38, 0, 0), M(new THREE.CylinderGeometry(0.16, 0.08, 0.07, 12), "#8fe9ff", 0, -0.27, 0, 1));
+    bot.add(M(new THREE.BoxGeometry(0.62, 0.44, 0.44), "#f2efe4", 0, 0, 0), M(new THREE.BoxGeometry(0.5, 0.3, 0.04), "#121a1c", 0, 0, 0.23), M(new THREE.CylinderGeometry(0.24, 0.25, 0.2, 16), "#1b2a6b", 0, 0.3, 0), M(new THREE.CylinderGeometry(0.255, 0.255, 0.05, 16), "#ffd24a", 0, 0.24, 0), (() => { const m = M(new THREE.CylinderGeometry(0.2, 0.235, 0.1, 16), "#24388a", 0.05, 0.42, 0); m.rotation.z = -0.32; return m; })(), M(new THREE.BoxGeometry(0.12, 0.08, 0.5), "#ff6a10", -0.38, 0, 0), M(new THREE.BoxGeometry(0.12, 0.08, 0.5), "#ff6a10", 0.38, 0, 0), M(new THREE.CylinderGeometry(0.16, 0.08, 0.07, 12), "#8fe9ff", 0, -0.27, 0, 1));
     botEye.add(M(new THREE.CapsuleGeometry(0.035, 0.07, 4, 8), "#8fe9ff", -0.1, 0, 0, 1), M(new THREE.CapsuleGeometry(0.035, 0.07, 4, 8), "#8fe9ff", 0.1, 0, 0, 1)); botEye.position.z = 0.27; bot.add(botEye); bot.position.set(3, 4, 7); scene.add(bot); }
   const botTo = V(3, 4, 7);
 
@@ -191,6 +237,13 @@ function boot() {
   for (const x of [-3, 3]) { cyl(0.02, 0.02, 1.2, "#111", x, 5.4, 0.8, 4); add(new THREE.ConeGeometry(0.55, 0.45, 14, 1, true), "#e9e4d6", at(x, 4.7, 0.8)); const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffe2ab" })); b.position.set(x, 4.5, 0.8); scene.add(b); hang.push(b); }
 
   bins.forEach((list, color) => { const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ color, flatShading: true, side: color === "#e9e4d6" ? THREE.DoubleSide : THREE.FrontSide })); m.receiveShadow = true; m.castShadow = true; scene.add(m); });
+
+  // Adire panels hang on the side walls, and a bubbling pot of jollof is the main experiment.
+  paint(3, 2.4, 512, (g, W, H) => adire(g, W, H, 5), 4.45, 3.95, -4.82);
+  paint(12.6, 0.8, 1024, (g, W, H) => adire(g, W, H, 16), 0, 0.72, 1.42);
+  cyl(0.42, 0.34, 0.5, "#23292b", -4.1, 1.5, -0.7, 18); cyl(0.47, 0.47, 0.06, "#c9cfcc", -4.1, 1.76, -0.7, 18);
+  const jollof = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.05, 18), new THREE.MeshBasicMaterial({ color: "#ff6a2a" })); jollof.position.set(-4.1, 1.79, -0.7); scene.add(jollof);
+  const bubbles = [0, 1, 2, 3].map((i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: "#ffb04a" })); scene.add(m); return m; });
 
   /* Light */
   const hemi = new THREE.HemisphereLight("#f3cdb8", "#3d5a58", 1.9); scene.add(hemi);
@@ -244,7 +297,7 @@ function boot() {
     const m = small(), k = [];
     beats.forEach((b, i) => {
       const n = items.findIndex((it) => it.beat === i);
-      if (i === 0) k.push(m ? [V(8, 4.4, 34), V(1.2, 12.6, 0)] : [V(13, 3.2, 25), V(-5.2, 7.6, 0)]);
+      if (i === 0) k.push(m ? [V(1.4, 4.3, 27.5), V(0.1, 10.9, 0)] : [V(13, 3.2, 25), V(-5.2, 7.6, 0)]);
       else if (n >= 0) { const sway = (n - (items.length - 1) / 2) * 0.22; k.push(m ? [V(sway, 3.7, 9.4), V(0, 1.75, 0)] : [V(-1.2 + sway, 3.4, 7), V(-0.9 + sway * 0.4, 2.6, 0)]); }
       else k.push(m ? [V(0, 13, 26), V(0, 30, -60)] : [V(-6, 13, 22), V(-10, 27, -60)]);
     });
@@ -299,8 +352,11 @@ function boot() {
     bulbs.forEach((b) => (b.intensity = 34 * p)); key.intensity = 10 + 58 * p; hang.forEach((h) => h.material.color.set("#ffe2ab").multiplyScalar(0.08 + 0.92 * p));
     signMat.color.setScalar(0.2 + 0.8 * p); lamps.material.opacity = 0.08 + 0.92 * p;
     torch.intensity = (1 - power) * 26;
+    party.material.opacity = 0.12 + 0.88 * backup; suya.color.setScalar(0.35 + 0.65 * backup); coals.material.color.setRGB(1, 0.3 + 0.08 * Math.sin(time * 5), 0.1);
+    { const a = smokeGeo.attributes.position.array; for (let i = 0; i < 16; i++) { const t = (time * 0.22 + i / 16) % 1; a[i * 3] = 11.6 + Math.sin(i * 2.4) * 1.1 + t * 1.6; a[i * 3 + 1] = 4 + t * 5.5; a[i * 3 + 2] = 6 + Math.cos(i * 1.7) * 0.5; } smokeGeo.attributes.position.needsUpdate = true; }
+    bubbles.forEach((b, i) => { const t = (time * 0.8 + i * 0.27) % 1; b.position.set(-4.1 + Math.sin(i * 2.1) * 0.22, 1.8 + t * 0.32, -0.7 + Math.cos(i * 2.1) * 0.2); b.scale.setScalar(Math.sin(t * Math.PI)); });
 
-    const w = 118; for (const b of buses) { b.g.position.x = b.dir * ((((b.o + time * b.v) % w) + w) % w - w / 2); b.g.position.y = b.y + Math.sin(time * 1.6 + b.o) * 0.12; b.g.rotation.z = Math.sin(time * 1.1 + b.o) * 0.025; }
+    const w = 118; for (const b of buses) { b.g.position.x = b.dir * ((((b.o + time * b.v) % w) + w) % w - w / 2); b.g.visible = b.z !== 15.2 || !small(); b.g.position.y = b.y + Math.sin(time * 1.6 + b.o) * 0.12; b.g.rotation.z = Math.sin(time * 1.1 + b.o) * 0.025; }
     cars.forEach((c, i) => (c.position.x = ((time * (i ? -7 : 7)) % 20)));
 
     // Camera
@@ -358,7 +414,11 @@ function boot() {
   function wake() { if (!raf && seen && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
 
   function size() {
-    const r = canvas.parentElement.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height);
+    const el = canvas.parentElement, w = Math.round(el.clientWidth);
+    // On touch screens a height change is only the address bar. Keep the first height, or the scene would zoom.
+    const touch = matchMedia("(pointer: coarse)").matches;
+    if (!touch || w !== VW) { el.style.height = ""; if (touch) el.style.height = Math.max(el.clientHeight, Math.min(screen.height, innerHeight + 110)) + "px"; }
+    const h = Math.round(el.clientHeight);
     // Resizing a canvas blanks it, and phones fire resize whenever the address bar moves.
     if (w !== VW || h !== VH) {
       VW = w; VH = h; ratio = Math.min(devicePixelRatio || 1, small() ? 1.5 : 1.75);
