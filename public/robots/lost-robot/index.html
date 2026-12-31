@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Lost robot | Marvel’s robot lab</title>
+    <meta name="description" content="It has a map. It has no idea where it is. Watch 1,400 guesses shrink to one answer. Then pick it up and drop it somewhere else." />
+    <meta name="theme-color" content="#0a2026" />
+    <meta property="og:title" content="It has a map. It has no idea where it is." />
+    <meta property="og:description" content="Watch 1,400 guesses shrink to one answer. Then pick it up and drop it somewhere else." />
+    <meta property="og:image" content="https://devmarvel.vercel.app/media/robots/lost-robot.webp" />
+    <meta property="og:url" content="https://devmarvel.vercel.app/robots/lost-robot/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/robots/lab.css?v=582354a6" />
+    <script type="module" src="/robots/js/lost-robot.js?v=9adb5d60"></script>
+  </head>
+  <body>
+    <a class="skip" href="#pendant">Skip to controls</a>
+    <header class="bar"><a class="tape" href="/" aria-label="Marvel, home">MARVEL</a><a class="back" href="/#robots">All ten robots</a></header>
+    <main>
+      <div class="bay">
+        <div class="floor"><canvas role="img" aria-label="It has a map. It has no idea where it is. Watch 1,400 guesses shrink to one answer. Then pick it up and drop it somewhere else. Use the controls to run it."></canvas><p class="say" role="status"></p></div>
+        <aside class="pendant" id="pendant" aria-label="Controls">
+          <div class="head"><span class="tape">LOST ROBOT</span><h1>It has a map. It has no idea where it is.</h1><p>Watch 1,400 guesses shrink to one answer. Then pick it up and drop it somewhere else.</p></div>
+          <div class="keys"></div>
+          <div class="screen"><dl></dl></div>
+          <div class="dials"></div>
+          <div class="halt"><button class="estop" type="button" aria-pressed="false" aria-label="Emergency stop: freeze or restart all motion"><b>Stop</b></button><p>Emergency stop. Freezes everything. Press again to carry on.</p></div>
+        </aside>
+      </div>
+      <section class="notes">
+        <div><h2>What to do</h2><p>Tap an open space to pick the robot up and put it there. It is not told. Watch how long it takes to notice and find itself again.</p></div>
+        <div><h2>How it works</h2><p>Every orange mark is a guess about where the robot is and which way it faces. Each guess is checked against what the robot’s scanner sees. Good guesses are copied, bad ones disappear. When nothing fits any more, it sprinkles fresh guesses everywhere, which is how it recovers after being moved.</p></div>
+        <div><h2>What is simplified</h2><p>The map never changes and nobody walks past. The scanner and wheels do have random error, as real ones do.</p></div>
+      </section>
+      <p class="made">Canvas, particle filter, simulated range scanner. <a href="https://github.com/spectracreates/newport/tree/main/src/robots/apps/lost-robot.js">Read the code</a></p>
+      <a class="next" href="/robots/danfo-school/"><span>Next robot</span><strong>Forty danfos teach themselves to drive.</strong></a>
+    </main>
+    <noscript><p class="made">This one needs JavaScript, because the robot runs in your browser.</p></noscript>
+  </body>
+</html>

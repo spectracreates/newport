@@ -265,8 +265,9 @@
     pose(S, state.base.x + off, state.base.y + off, ks, state.grip, true);
   }
 
+  window.addEventListener("marvel:halt", function (e) { if (e.detail) stop(); else if (state.mode !== "away") start(); });
   function start() {
-    if (state.running || reduce.matches) return;
+    if (state.running || reduce.matches || window.__halt) return;
     state.running = true; state.last = 0;
     state.raf = requestAnimationFrame(frame);
   }

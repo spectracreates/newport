@@ -2,6 +2,10 @@
 // Scroll position is the only timeline, so every frame can be scrubbed both ways.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { Dog } from "../robots/engines/dog.mjs";
+import { dogMesh } from "../robots/dogmesh.js";
 
 const stage = document.querySelector(".stage");
 const canvas = document.querySelector(".stage canvas");
@@ -27,7 +31,10 @@ function boot() {
   renderer.shadowMap.enabled = !small();
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 0.92;
+  renderer.toneMappingExposure = 0.98;
+  // Metal and wet tar need something to reflect. Phones skip it and use the cheaper flat look.
+  const rich = !small();
+  if (rich) { scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.05).texture; scene.environmentIntensity = 0.24; }
 
   // Everything still is baked into a few big meshes, one per colour.
   const bins = new Map();
@@ -152,7 +159,7 @@ function boot() {
     b(4.6, 1.05, 1.9, "#f7c315", 0, 0.95, 0); b(3.9, 0.85, 1.75, "#f7c315", -0.3, 1.85, 0); b(4.62, 0.13, 1.92, "#151515", 0, 1.02, 0); b(4.62, 0.13, 1.92, "#151515", 0, 0.76, 0);
     b(3.5, 0.52, 1.78, "#20323a", -0.35, 1.86, 0); b(0.05, 0.5, 1.5, "#20323a", 1.67, 1.85, 0); b(3.2, 0.1, 1.5, "#5a4a3c", -0.4, 2.34, 0); b(1.4, 0.45, 1.1, "#a5524a", -0.9, 2.6, 0);
     for (const x of [-1.45, 1.45]) for (const z of [-0.75, 0.75]) b(1, 0.2, 0.5, "#23292b", x, 0.36, z);
-    parts.forEach((list, c) => { const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ color: c, flatShading: true })); m.castShadow = true; g.add(m); });
+    parts.forEach((list, c) => { const m = new THREE.Mesh(mergeGeometries(list), rich ? new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: c === "#20323a" ? 0.12 : 0.38, metalness: c === "#20323a" ? 0.6 : 0.15 }) : new THREE.MeshLambertMaterial({ color: c, flatShading: true })); m.castShadow = true; g.add(m); });
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 1.5), new THREE.MeshBasicMaterial({ color: "#fff3c4" })); lamp.position.set(2.32, 0.98, 0); g.add(lamp);
     for (const x of [-1.45, 1.45]) { const pad = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 1.9), GLOW); pad.position.set(x, 0.24, 0); g.add(pad); }
     // Every danfo carries a slogan and its route.
@@ -233,10 +240,68 @@ function boot() {
     botEye.add(M(new THREE.CapsuleGeometry(0.035, 0.07, 4, 8), "#8fe9ff", -0.1, 0, 0, 1), M(new THREE.CapsuleGeometry(0.035, 0.07, 4, 8), "#8fe9ff", 0.1, 0, 0, 1)); botEye.position.z = 0.27; bot.add(botEye); bot.position.set(3, 4, 7); scene.add(bot); }
   const botTo = V(3, 4, 7);
 
+  /* Soft halos: a cheap, controllable glow around every lamp and eye */
+  const haloTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.25, "rgba(255,255,255,.42)"); r.addColorStop(0.6, "rgba(255,255,255,.09)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+  const halo = (color, size, x, y, z, parent = scene, op = 0.8, wide = 1) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); h.scale.set(size * wide, size, 1); h.position.set(x, y, z); h.userData.op = op; parent.add(h); return h; };
+  // Light lying on wet tar
+  const pool = (color, x, z, w, d, op = 0.3) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: haloTex, color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.14, z); m.userData.op = op; scene.add(m); return m; };
+  const mains = [pool("#ffb062", 0, 12, 17, 7, 0.5), pool("#ffd24a", 11.6, 11.5, 6, 5, 0.34), pool("#8fe9ff", -4, 14.5, 9, 3, 0.16), halo("#ffcf8a", 3.4, -3, 4.5, 0.9, scene, 0.42), halo("#ffcf8a", 3.4, 3, 4.5, 0.9, scene, 0.42), halo("#ffe0a8", 13, 0, 7, 5.3, scene, 0.22, 1.5)];
+  // Neon tube along the roof edge
+  const TUBE = new THREE.MeshBasicMaterial({ color: "#8fe9ff", toneMapped: false }); for (const [w, h, d, x, y, z] of [[13.9, 0.07, 0.07, 0, 6.04, 5.62], [0.07, 0.07, 10.4, -6.96, 6.04, 0.4], [0.07, 0.07, 10.4, 6.96, 6.04, 0.4]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), TUBE); m.position.set(x, y, z); scene.add(m); }
+  mains.push(halo("#8fe9ff", 2.2, 0, 6.04, 5.7, scene, 0.3, 8));
+
+  /* The big one. Painted like a danfo, works like a crane, and looks at whoever is looking at it. */
+  const rb = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), std = (color, roughness, metalness) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const mechM = { Y: std("#f5b914", 0.4, 0.15), K: std("#181d1f", 0.5, 0.35), S: std("#5f6b6e", 0.32, 0.85), O: std("#ff6a10", 0.42, 0.1), E: new THREE.MeshBasicMaterial({ color: "#a6efff", toneMapped: false }) };
+  const mech = new THREE.Group(), MX = -1.4, MZ = -10.4; mech.position.set(MX, 0, MZ); scene.add(mech);
+  const put = (geo, mat, x, y, z, parent) => { const m = new THREE.Mesh(geo, mechM[mat]); m.position.set(x, y, z); m.castShadow = mat !== "E"; parent.add(m); return m; };
+  const chest = new THREE.Group(); chest.position.y = 10.6; mech.add(chest);
+  put(rb(6.2, 3.5, 3.6, 0.7), "Y", 0, 0, 0, chest); put(rb(6.26, 0.34, 3.66, 0.05), "K", 0, -0.55, 0, chest); put(rb(6.26, 0.34, 3.66, 0.05), "K", 0, -1.15, 0, chest); put(rb(3.4, 0.95, 0.3, 0.2), "K", 0, 0.72, 1.76, chest); put(rb(4.4, 1, 3, 0.3), "K", 0, -2, 0, chest); for (const x of [-1, 1]) { put(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 28).rotateX(Math.PI / 2), "S", x * 2.35, 0.75, 1.75, chest); put(new THREE.CylinderGeometry(0.31, 0.31, 0.32, 28).rotateX(Math.PI / 2), "E", x * 2.35, 0.75, 1.78, chest); mains.push(halo("#fff0c8", 2.6, x * 2.35, 0.75, 2.1, chest, 0.5)); put(rb(0.9, 2.5, 0.9, 0.2), "S", x * 1.5, 0.9, -2, chest); }
+  paint(3.1, 0.72, 512, (g, W, H) => words(g, "NO SHAKING", W / 2, H / 2 + 4, 84, "#ffd24a", W - 24), 0, 0.72, 1.93, 0, chest, true);
+  put(new THREE.CylinderGeometry(1.15, 1.3, 1.6, 28), "S", 0, 7.8, 0, mech); put(rb(4.2, 1.7, 2.9, 0.4), "Y", 0, 6.6, 0, mech); for (const x of [-1.35, 1.35]) { put(rb(1.5, 6, 1.9, 0.35), "Y", x, 3, 0, mech); put(rb(1.9, 0.8, 3, 0.25), "K", x, 0.4, 0.4, mech); }
+  const neck = new THREE.Group(); neck.position.set(0, 2, 0.2); chest.add(neck); put(new THREE.CylinderGeometry(0.5, 0.7, 0.8, 24), "S", 0, 0, 0, neck); const skull = new THREE.Group(); skull.position.y = 1.15; neck.add(skull); put(rb(3, 1.9, 2.2, 0.55), "Y", 0, 0, 0, skull); put(rb(2.5, 1.2, 0.3, 0.35), "K", 0, -0.02, 1.02, skull); put(rb(3.04, 0.18, 2.24, 0.05), "K", 0, 0.62, 0, skull); for (const x of [-1, 1]) { put(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 24).rotateZ(Math.PI / 2), "O", x * 1.6, 0, 0, skull); } put(new THREE.CylinderGeometry(0.04, 0.05, 1.5, 8), "S", 1.1, 1.6, -0.5, skull); const tipL = put(new THREE.SphereGeometry(0.13, 14, 10), "E", 1.1, 2.4, -0.5, skull);
+  const mEyes = [-0.52, 0.52].map((x) => put(new THREE.CapsuleGeometry(0.17, 0.32, 6, 16), "E", x, 0, 1.2, skull)); const eyeGlow = [-0.52, 0.52].map((x) => halo("#7fe3ff", 2, x, 0, 1.4, skull, 0.65)); halo("#7fe3ff", 1.1, 1.1, 2.4, -0.5, skull, 0.8);
+  const A1 = 4.5, A2 = 4.7;
+  const limb = () => { const g = new THREE.Group(); mech.add(g); const bone = (len, w) => { const b = new THREE.Group(); g.add(b); put(rb(w, len * 0.86, w * 1.05, 0.28), "Y", 0, 0, 0, b); put(rb(w + 0.05, 0.3, w * 1.05 + 0.05, 0.05), "K", 0, len * 0.18, 0, b); put(rb(w + 0.05, 0.3, w * 1.05 + 0.05, 0.05), "K", 0, len * 0.02, 0, b); for (const k of [-1, 1]) put(new THREE.CylinderGeometry(0.11, 0.11, len * 0.7, 12), "S", k * (w / 2 + 0.14), 0, 0, b); return b; }; const a = bone(A1, 1.25), b = bone(A2, 1.05), sh = put(new THREE.SphereGeometry(1.12, 28, 20), "K", 0, 0, 0, g), cap = put(rb(2.1, 1.1, 2.3, 0.45), "Y", 0, 0, 0, g), el = put(new THREE.SphereGeometry(0.72, 24, 16), "S", 0, 0, 0, g), hand = new THREE.Group(); g.add(hand); put(rb(1.3, 0.55, 1.3, 0.2), "K", 0, 0, 0, hand); put(new THREE.SphereGeometry(0.5, 18, 14), "S", 0, -0.35, 0, hand); const f = [[-0.45, 0.4], [0, 0.45], [0.45, 0.4], [0, -0.55]].map(([x, z]) => { const p = new THREE.Group(); p.position.set(x, 0.25, z); hand.add(p); put(rb(0.32, 0.95, 0.32, 0.1), "S", 0, 0.42, 0, p); p.userData.z = Math.sign(z); return p; }); return { a, b, sh, cap, el, hand, f, at: V(0, 0, 0) }; };
+  const armL = limb(), armR = limb(), m1 = V(0, 0, 0), m2 = V(0, 0, 0), m3 = V(0, 0, 0), POLE = V(0, 0, 0);
+  // Two bones between a shoulder and a hand, elbow pushed outwards.
+  function reachTo(L, sx, sy, sz, target, out, open) {
+    m1.set(sx, sy, sz); m2.copy(target).sub(m1); let d = m2.length(); const dir = m2.clone().normalize(); d = Math.min(d, A1 + A2 - 0.05); const a = (A1 * A1 + d * d - A2 * A2) / (2 * d), h = Math.sqrt(Math.max(0, A1 * A1 - a * a)); POLE.set(out, -0.55, -0.35).addScaledVector(dir, -POLE.dot(dir)).normalize(); const e = m1.clone().addScaledVector(dir, a).addScaledVector(POLE, h); m3.copy(m1).addScaledVector(dir, d);
+    span(L.a, m1, e); span(L.b, e, m3); L.sh.position.copy(m1); L.cap.position.set(sx, sy + 0.55, sz); L.el.position.copy(e); L.hand.position.copy(m3); L.at.copy(m3); L.f.forEach((p) => (p.rotation.x = p.userData.z * (-0.5 + open)));
+  }
+  // The danfo it is fixing, and the drones welding it
+  const patient = bus(); patient.scale.setScalar(1.12); const seam = V(0, 0, 0);
+  const quad = (s, cargo) => { const g = new THREE.Group(); g.scale.setScalar(s); scene.add(g); put(rb(0.7, 0.24, 0.7, 0.1), "O", 0, 0, 0, g); put(rb(0.4, 0.13, 0.08, 0.04), "K", 0, 0, 0.35, g); for (const k of [-0.09, 0.09]) put(rb(0.06, 0.08, 0.04, 0.02), "E", k, 0, 0.4, g); const r = []; for (const x of [-1, 1]) for (const z of [-1, 1]) { const b = put(new THREE.CylinderGeometry(0.035, 0.035, 0.75, 6), "K", x * 0.38, 0.03, z * 0.38, g); b.rotation.set(0, (x * z * Math.PI) / 4, Math.PI / 2, "YXZ"); put(new THREE.CylinderGeometry(0.07, 0.07, 0.16, 10), "S", x * 0.63, 0.08, z * 0.63, g); r.push(put(rb(0.7, 0.012, 0.05, 0.005), "K", x * 0.63, 0.18, z * 0.63, g)); } if (cargo) { put(rb(0.7, 0.55, 0.7, 0.05), "Y", 0, -0.55, 0, g); put(rb(0.72, 0.08, 0.72, 0.02), "K", 0, -0.55, 0, g); } halo("#ff5a3c", 0.9, 0, -0.1, -0.5, g, 0.8); return { g, r }; };
+  const welders = [quad(1.15), quad(1.15)], couriers = [quad(1, 1), quad(0.9, 1), quad(0.85, 1)];
+  const NS = 110, spPos = new Float32Array(NS * 3).fill(-50), spVel = new Float32Array(NS * 3), spLife = new Float32Array(NS), sparks = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(spPos, 3)), new THREE.PointsMaterial({ color: "#ffd890", size: 0.17, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); sparks.frustumCulled = false; scene.add(sparks); const arc = halo("#cfeaff", 4, 0, -50, 0, scene, 0.9), arcLight = new THREE.PointLight("#bfe4ff", 0, 16, 1.5); scene.add(arcLight); let spAt = 0;
+
+  /* The street dog: same brain as the Pothole Dog project */
+  const street = new THREE.Group(); street.position.set(0, 0.22, 0); street.scale.setScalar(1.75); scene.add(street); const dog = new Dog(), dogBody = dogMesh(street, { color: "#ff6a10" }); dog.x = -1.4; dog.z = 5.1; dog.yaw = 1.2; dog.speed = 1.7; dog.feet.forEach((f, i) => { const h = dog.hip(i); f.x = h[0]; f.z = h[1]; }); let dogT = 0;
+  const wave = { until: -1 }; addEventListener("marvel:wave", () => { wave.until = time + 3.4; wake(); });
+  let halted = !!window.__halt; addEventListener("marvel:halt", (e) => { halted = e.detail; wake(); });
+  const heroOn = () => u < 1.02 || u > beats.length - 1.95, face = V(0, 0, 0), lookQ = new THREE.Quaternion(), LK = new THREE.Object3D();
+  function machines(dt) {
+    const on = heroOn(); mech.visible = patient.visible = on; for (const q of [...welders, ...couriers]) q.g.visible = on; sparks.visible = arc.visible = on; if (!on) { arcLight.intensity = 0; return; }
+    const br = Math.sin(time * 0.9) * 0.09, sm = small(); mech.position.y = sm ? -2.1 : 0; mech.position.x = sm ? 0.4 : MX; patient.visible = on && !sm; for (const q of welders) q.g.visible = on && !sm; if (sm) street.scale.setScalar(1.2); for (const o of [armL.a, armL.b, armL.el, armL.hand]) o.visible = !sm; chest.position.y = 10.6 + br; chest.rotation.y = pointer.sx * 0.1; chest.rotation.x = 0.06;
+    // Head: follow the pointer; look around when there is none
+    face.set(camera.position.x + (pointer.on ? pointer.sx * 20 : Math.sin(time * 0.5) * 9 - 3), 5 + (pointer.on ? -pointer.sy * 11 : Math.sin(time * 0.37) * 3), 26); LK.position.set(MX, 13.8 + mech.position.y, MZ); LK.lookAt(face); lookQ.copy(LK.quaternion); skull.quaternion.slerp(lookQ, 1 - Math.exp(-dt * 5)); const bl = time % 5.1 < 0.14 ? 0.12 : 1; mEyes.forEach((e) => (e.scale.y = bl)); eyeGlow.forEach((h) => (h.material.opacity = 0.65 * bl)); mechM.E.color.set(powerGoal ? "#a6efff" : "#ffe08a"); tipL.visible = Math.sin(time * 4) > 0;
+    const lx = 7.4 + Math.sin(time * 0.5) * 0.35, ly = 12.2 + Math.sin(time * 0.7) * 0.4 + br; patient.position.set(lx, ly + 0.45, -5.2); patient.rotation.set(0.06, 0.32 + Math.sin(time * 0.4) * 0.08, 0.05 + Math.sin(time * 0.7) * 0.03); reachTo(armR, 3.9, 11.4 + br, 0, m3.set(lx - MX, ly - 0.35, -5.2 - MZ).clone(), 1, 0.15);
+    const wv = clamp((wave.until - time) * 2, 0, 1) * clamp((time - wave.until + 3.4) * 2.5, 0, 1); reachTo(armL, -3.9, 11.4 + br, 0, V(mix(-5.4, -7.4 + Math.sin(time * 8) * 1.2, wv), mix(6.95, 16.6, wv), mix(6.4, 3.4, wv)), -1, wv ? 0.55 : 0.1); armL.hand.rotation.set(mix(Math.PI, 0.1, wv), 0, wv * Math.sin(time * 8) * 0.25);
+    welders.forEach((q, i) => { const t = time * 0.55 + i * 3.1; q.g.position.set(lx + Math.sin(t) * 2.6, ly + 2.1 + Math.sin(t * 2.3) * 0.5 + i * 0.5, -3.1 + Math.cos(t) * 0.6); q.g.lookAt(lx, ly + 1, -5.2); });
+    couriers.forEach((q, i) => { const w = 96, x = (((time * (3.2 + i) + i * 34) % w) + w) % w - w / 2; q.g.position.set(i % 2 ? -x : x, 9.5 + i * 2.6 + Math.sin(time * 1.4 + i * 2) * 0.35, i === 1 ? 4 : -7 - i * 4); q.g.rotation.set(0.05, i % 2 ? -Math.PI / 2 : Math.PI / 2, 0); });
+    for (const q of [...welders, ...couriers]) q.r.forEach((r, k) => (r.rotation.y = time * (k % 2 ? 31 : -31)));
+    seam.copy(patient.position).add(m1.set(Math.sin(time * 0.35) * 1.8, 0.7, 1.15)); const weld = !halted && !sm && Math.sin(time * 0.8) > -0.35, fl = weld ? 0.55 + Math.random() * 0.45 : 0; arc.position.copy(seam); arc.material.opacity = fl * 0.9; arc.scale.setScalar(2.4 + fl * 2.2); arcLight.position.copy(seam); arcLight.position.z += 1; arcLight.intensity = fl * 60;
+    if (dt > 0) { for (let i = 0; i < NS; i++) { spLife[i] -= dt; const k = i * 3; if (spLife[i] <= 0) { if (weld && spAt++ % 2) { spLife[i] = 0.5 + Math.random() * 0.9; spPos[k] = seam.x; spPos[k + 1] = seam.y; spPos[k + 2] = seam.z; const a = Math.random() * 6.28, v = 1 + Math.random() * 3.4; spVel[k] = Math.cos(a) * v; spVel[k + 1] = Math.random() * 3.6; spVel[k + 2] = Math.sin(a) * v * 0.6 + 1; } else spPos[k + 1] = -50; continue; } spVel[k + 1] -= 11 * dt; spPos[k] += spVel[k] * dt; spPos[k + 1] += spVel[k + 1] * dt; spPos[k + 2] += spVel[k + 2] * dt; } sparks.geometry.attributes.position.needsUpdate = true; }
+    // Street dog wanders, or trots after the pointer
+    dogT -= dt; if (dogT <= 0) { dogT = pointer.on ? 0.5 : 2.5 + Math.random() * 2; const c = sm ? 0.6 : 0.4, w = sm ? 2.2 : 5; dog.goal = { x: c + (pointer.on ? pointer.sx * w : (Math.random() - 0.5) * 2 * w * 0.8), z: 5 + Math.random() * 1.2 + (sm ? 1.6 : 0) }; } if (dt > 0) dog.update(dt); dogBody.pose(dog); street.visible = u < 1.02;
+  }
+
   const hang = [];
   for (const x of [-3, 3]) { cyl(0.02, 0.02, 1.2, "#111", x, 5.4, 0.8, 4); add(new THREE.ConeGeometry(0.55, 0.45, 14, 1, true), "#e9e4d6", at(x, 4.7, 0.8)); const b = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), new THREE.MeshBasicMaterial({ color: "#ffe2ab" })); b.position.set(x, 4.5, 0.8); scene.add(b); hang.push(b); }
 
-  bins.forEach((list, color) => { const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshLambertMaterial({ color, flatShading: true, side: color === "#e9e4d6" ? THREE.DoubleSide : THREE.FrontSide })); m.receiveShadow = true; m.castShadow = true; scene.add(m); });
+  const GLOSS = { "#23292b": [0.5, 0], "#24454d": [0.12, 0.6], "#2f3a3a": [0.4, 0.6], "#c9cfcc": [0.28, 0.85], "#5d686b": [0.4, 0.7], "#d88a4e": [0.25, 0.9], "#8d4a35": [0.55, 0.4], "#a55a41": [0.5, 0.45], "#1c5b47": [0.5, 0.05] };
+  const still = (color) => { const side = color === "#e9e4d6" ? THREE.DoubleSide : THREE.FrontSide, [r, m] = GLOSS[color] || [0.82, 0.02]; return rich ? new THREE.MeshStandardMaterial({ color, roughness: r, metalness: m, flatShading: true, side }) : new THREE.MeshLambertMaterial({ color, flatShading: true, side }); };
+  bins.forEach((list, color) => { const m = new THREE.Mesh(mergeGeometries(list), still(color)); m.receiveShadow = true; m.castShadow = true; scene.add(m); });
 
   // Adire panels hang on the side walls, and a bubbling pot of jollof is the main experiment.
   paint(3, 2.4, 512, (g, W, H) => adire(g, W, H, 5), 4.45, 3.95, -4.82);
@@ -253,13 +318,14 @@ function boot() {
   const torch = new THREE.PointLight("#9fd4ff", 0, 9, 1.6); scene.add(torch);
 
   /* The robot arm, solved every frame */
-  const ORANGE = new THREE.MeshStandardMaterial({ color: "#ff6a10", emissive: "#7a2600", roughness: 0.5, metalness: 0 }), STEEL = new THREE.MeshStandardMaterial({ color: "#2a2d2e", roughness: 0.5, metalness: 0.5 });
+  const ORANGE = new THREE.MeshStandardMaterial({ color: "#e24e00", emissive: "#3d1000", roughness: 0.5, metalness: 0 }), STEEL = new THREE.MeshStandardMaterial({ color: "#2a2d2e", roughness: 0.5, metalness: 0.5 });
   const L1 = 2.75, L2 = 2.6, S = V(0, 2.05, -1.9), UP = V(0, 1, 0);
   const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; scene.add(m); return m; };
   const base = mesh(new THREE.CylinderGeometry(0.55, 0.75, 0.55, 24), STEEL); base.position.set(0, 1.5, -1.9);
   box(2, 1.2, 1.4, "#4b3b2c", 0, 0.6, -1.9); { const m = new THREE.Mesh(new THREE.BoxGeometry(2, 1.2, 1.4), new THREE.MeshLambertMaterial({ color: "#4b3b2c" })); m.position.set(0, 0.62, -1.9); scene.add(m); }
   const upper = mesh(new THREE.CapsuleGeometry(0.24, L1, 6, 16), ORANGE), fore = mesh(new THREE.CapsuleGeometry(0.18, L2, 6, 16), ORANGE), wrist = mesh(new THREE.CapsuleGeometry(0.11, 0.42, 4, 12), STEEL);
   const joint = (r, l) => mesh(new THREE.CylinderGeometry(r, r, l, 20), STEEL), jS = joint(0.36, 0.8), jE = joint(0.3, 0.66), jW = joint(0.2, 0.46);
+  { const ring = new THREE.MeshBasicMaterial({ color: "#8fe9ff", toneMapped: false }); for (const [j, r, l] of [[jS, 0.36, 0.8], [jE, 0.3, 0.66], [jW, 0.2, 0.46]]) for (const k of [-1, 1]) { const t = new THREE.Mesh(new THREE.TorusGeometry(r * 0.62, 0.02, 8, 28), ring); t.rotation.x = Math.PI / 2; t.position.y = (k * l) / 2; j.add(t); } for (const [m, L, r] of [[upper, L1, 0.24], [fore, L2, 0.18]]) { for (const y of [-0.3, 0.3]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.025, r + 0.025, 0.12, 20), STEEL); c.position.y = L * y; m.add(c); } const h = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, L * 0.8, 8), STEEL); h.position.set(r + 0.07, 0, 0); m.add(h); } }
   const jaws = [-1, 1].map(() => mesh(new THREE.BoxGeometry(0.1, 0.42, 0.24), STEEL)), palm = mesh(new THREE.BoxGeometry(0.62, 0.12, 0.26), STEEL);
   const q = new THREE.Quaternion(), t1 = V(0, 0, 0), t2 = V(0, 0, 0), side = V(0, 0, 0), elbow = V(0, 0, 0), wr = V(0, 0, 0);
   const span = (m, a, b) => { m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(UP, t1.copy(b).sub(a).normalize()); };
@@ -340,7 +406,7 @@ function boot() {
   }
 
   function update(dt) {
-    time += dt;
+    const live = halted ? 0 : dt; time += live;
     u = reduce.matches ? Math.round(goal) : u + (goal - u) * (1 - Math.exp(-dt * 7));
     power += (powerGoal - power) * (1 - Math.exp(-dt * 9));
     // After a power cut, a few places start their generators.
@@ -372,7 +438,7 @@ function boot() {
     if (veil !== shownVeil) { shownVeil = veil; canvas.style.opacity = veil; }
     camP.lerpVectors(path[i][0], path[j][0], f); camL.lerpVectors(path[i][1], path[j][1], f);
     if (i === 0 && !small()) camP.y -= Math.sin(f * Math.PI) * 0.5; // duck under the signboard
-    pointer.sx += (pointer.x - pointer.sx) * (1 - Math.exp(-dt * 4)); pointer.sy += (pointer.y - pointer.sy) * (1 - Math.exp(-dt * 4));
+    pointer.sx += (pointer.x - pointer.sx) * (1 - Math.exp(-live * 4)); pointer.sy += (pointer.y - pointer.sy) * (1 - Math.exp(-live * 4));
     const drift = reduce.matches ? 0 : 1, amt = u < 0.5 ? 1.1 : 0.32;
     camera.position.set(camP.x + pointer.sx * amt * drift, camP.y - pointer.sy * amt * 0.5 * drift, camP.z);
     camera.lookAt(camL);
@@ -400,19 +466,20 @@ function boot() {
       else { const b = items.findIndex((it) => it.beat > u), A = items[b - 1], B = items[b], k = ease(clamp((u - A.beat - 0.44) / 0.12, 0, 1)); lip(A); t2.copy(want); lip(B); grip.lerpVectors(t2, want, k); grip.y += Math.sin(k * Math.PI) * 0.5; hold.quaternion.slerpQuaternions(A.g.quaternion, B.g.quaternion, k); }
     }
     up.set(0, 1, 0).applyQuaternion(hold.quaternion); pose(grip, up, open);
-    const spark = time - boltAt; if (spark > 0.07) { boltAt = time; strike(); } bolts.visible = drift === 0 || Math.sin(time * 2.1) > -0.55;
+    const spark = time - boltAt; if (spark > 0.07) { boltAt = time; if (!halted) strike(); } bolts.visible = drift === 0 || Math.sin(time * 2.1) > -0.55;
     jarMat.color.setScalar(0.72 + 0.2 * Math.sin(time * 1.7)); floaters.forEach((f, i) => { f.m.position.y = f.y + Math.sin(time * 1.2 + i * 1.7) * 0.12; f.m.rotation.set(time * 0.5 + i, time * 0.7, 0); });
     // The helper hovers beside whatever is on show.
     if (act && best > 0.5) botTo.set(((act.w / 2) * act.g.scale.x - 0.35) * (small() ? -1 : 1), (act.h / 2) * act.g.scale.y + 0.34, 0.1).applyQuaternion(act.g.quaternion).add(act.g.position); else if (u < (small() ? 0.42 : 0.6)) botTo.set(small() ? 2.6 : 3.2, 3.4, 7.5); else botTo.set(1.6, 4.5, 1.4);
-    botTo.y += Math.sin(time * 1.9) * 0.05; bot.position.lerp(botTo, drift ? 1 - Math.exp(-dt * 4) : 1);
+    botTo.y += Math.sin(time * 1.9) * 0.05; bot.position.lerp(botTo, drift && !halted ? 1 - Math.exp(-dt * 4) : 1);
     bot.lookAt(camera.position); bot.rotateY(pointer.sx * 0.5); bot.rotateX(pointer.sy * 0.25); bot.scale.setScalar(u < (small() ? 0.42 : 0.6) ? 1.6 : 0.8); botEye.scale.y = time % 4.3 < 0.13 ? 0.15 : 1; botEye.position.x = pointer.sx * 0.06;
+    machines(live); const lamp = 0.12 + 0.88 * p; for (const h of mains) h.material.opacity = h.userData.op * lamp; TUBE.color.set("#8fe9ff").multiplyScalar(0.15 + 0.85 * backup);
     torch.position.copy(grip).addScaledVector(up, 0.3).add(t1.set(0, 0.2, 0.9));
   }
   function draw() { renderer.render(scene, camera); }
-  let slow = 0, ratio = 1, moved = 0, skip = false;
+  let slow = 0, ratio = 1, moved = 0, woke = 0, skip = false;
   function frame(now) {
     raf = 0;
-    if (seen && !document.hidden && !reduce.matches) raf = requestAnimationFrame(frame);
+    if (seen && !document.hidden && !reduce.matches && !(halted && now - woke > 2500)) raf = requestAnimationFrame(frame);
     // Phones draw every other frame while nothing is being scrolled, to save battery.
     if (small() && now - moved > 900 && (skip = !skip)) return;
     const gap = last ? now - last : 16, dt = Math.min(0.05, gap / 1000); last = now;
@@ -420,7 +487,7 @@ function boot() {
     if (now - moved < 400 && gap < 200) { slow = slow * 0.95 + gap * 0.05; if (slow > 25 && ratio > 0.8) { ratio = Math.max(0.8, ratio - 0.25); slow = 14; renderer.setPixelRatio(ratio); } }
     goal = progress(); update(dt); draw();
   }
-  function wake() { if (!raf && seen && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+  function wake() { woke = performance.now(); if (!raf && seen && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
 
   function size() {
     const el = canvas.parentElement, w = Math.round(el.clientWidth);
