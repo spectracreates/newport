@@ -1,7 +1,10 @@
 // Shared parts: maths, materials, a robot, a boy, and flat lettering that stands in the world.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 export { THREE };
+// Joins every plain mesh in a group that shares a material, so a robot costs a few draws and not forty.
+export function fuse(root, keep = []) { const groups = []; root.traverse((o) => !o.isMesh && groups.push(o)); for (const g of groups) { const by = new Map(); for (const m of g.children) if (m.isMesh && !m.isInstancedMesh && !m.children.length && !keep.includes(m) && !Array.isArray(m.material)) by.has(m.material) ? by.get(m.material).push(m) : by.set(m.material, [m]); for (const [mat, list] of by) { if (list.length < 2) continue; const geos = list.map((m) => { m.updateMatrix(); let q = m.geometry.clone().applyMatrix4(m.matrix); if (q.index) q = q.toNonIndexed(); for (const k of Object.keys(q.attributes)) if (!["position", "normal", "uv"].includes(k)) q.deleteAttribute(k); q.clearGroups(); return q; }), one = new THREE.Mesh(mergeGeometries(geos), mat); one.castShadow = list[0].castShadow; one.receiveShadow = list[0].receiveShadow; one.userData = list[0].userData; g.remove(...list); g.add(one); } } return root; }
 export const V = (x, y, z) => new THREE.Vector3(x, y, z), col = (c) => new THREE.Color(c), TAU = Math.PI * 2;
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t;
 export const seeded = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
