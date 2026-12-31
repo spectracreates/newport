@@ -3,41 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Teach the arm | Marvel’s robot lab</title>
-    <meta name="description" content="Show a robot arm a job once. It repeats it. Tap a crate, tap where it goes, then play it back." />
-    <meta name="theme-color" content="#0a2026" />
-    <meta property="og:title" content="Show a robot arm a job once. It repeats it." />
-    <meta property="og:description" content="Tap a crate, tap where it goes, then play it back." />
+    <title>Teach the arm | Oluwayomi Marvellous</title>
+    <meta name="description" content="Show it a job once. It repeats it. A lab arm that holds things by friction alone." />
+    <meta name="theme-color" content="#d3d7da" />
+    <meta property="og:title" content="Show it a job once. It repeats it." />
+    <meta property="og:description" content="A lab arm that holds things by friction alone." />
     <meta property="og:image" content="https://devmarvel.vercel.app/media/robots/teach-the-arm.webp" />
     <meta property="og:url" content="https://devmarvel.vercel.app/robots/teach-the-arm/" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/robots/lab.css?v=d7194f32" />
-    <script type="module" src="/robots/js/teach-the-arm.js?v=9becfcd1"></script>
+    <link rel="preload" href="/inside/fonts/funnel-500.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/robots/lab.css?v=155db1eb" />
+    <script type="module" src="/robots/js/teach-the-arm.js?v=994e77d4"></script>
   </head>
   <body>
-    <a class="skip" href="#pendant">Skip to controls</a>
-    <header class="bar"><a class="tape" href="/" aria-label="Marvel, home">MARVEL</a><a class="back" href="/work/#robots">All ten robots</a></header>
-    <main>
-      <div class="bay">
-        <div class="floor"><canvas role="img" aria-label="Show a robot arm a job once. It repeats it. Tap a crate, tap where it goes, then play it back. Use the controls to run it."></canvas><p class="say" role="status"></p></div>
-        <aside class="pendant" id="pendant" aria-label="Controls">
-          <div class="head"><span class="tape">TEACH THE ARM</span><h1>Show a robot arm a job once. It repeats it.</h1><p>Tap a crate, tap where it goes, then play it back.</p></div>
-          <div class="keys"></div>
-          <div class="screen"><dl></dl></div>
-          <div class="dials"></div>
-          <div class="halt"><button class="estop" type="button" aria-pressed="false" aria-label="Emergency stop: freeze or restart all motion"><b>Stop</b></button><p>Emergency stop. Freezes everything. Press again to carry on.</p></div>
-        </aside>
-      </div>
-      <section class="notes">
-        <div><h2>What to do</h2><p>Tap a crate, then tap where you want it. Do that a few times and press Play it back. The arm resets the crates and runs your whole job from the top.</p></div>
-        <div><h2>How it works</h2><p>For every point, the code works out the exact angle of each joint using triangles and the law of cosines. Every joint has a speed limit, and they all start and finish together so the arm moves like one machine.</p></div>
-        <div><h2>What is simplified</h2><p>The arm knows where every crate is. A real one would need a camera to find them, and crates here have no weight.</p></div>
-      </section>
-      <p class="made">Three.js, inverse kinematics, teach and repeat. <a href="https://github.com/spectracreates/newport/tree/main/src/robots/apps/teach-the-arm.js">Read the code</a></p>
-      <a class="next" href="/robots/pothole-dog/"><span>Next robot</span><strong>A robot dog for Lagos roads.</strong></a>
-    </main>
-    <noscript><p class="made">This one needs JavaScript, because the robot runs in your browser.</p></noscript>
+    <canvas id="view" role="img" aria-label="Show it a job once. It repeats it. A lab arm that holds things by friction alone."></canvas>
+    <header><a href="/work/#robots">All robots</a><div><button type="button" id="tune" aria-expanded="false" aria-controls="dials">Tune</button><button type="button" id="open">How it works</button><a href="/robots/first-time-here/">Next robot</a></div></header>
+    <main><h1>Show it a job once. It repeats it.</h1><p id="say" role="status">Loading.</p><div id="keys"></div></main>
+    <div id="dials" role="group" aria-label="Settings"></div>
+    <dialog id="how" aria-label="How it works"><button type="button" data-close>Close</button>
+      <h2>How it works</h2><p>This is the Franka Panda, the arm you will find in most robotics labs. The body, motors, weights and contacts run in MuJoCo, the physics engine robotics labs use, compiled to run inside this page.</p><p>Nothing is glued to the hand. The two fingers squeeze, and friction does the rest, so a crate can slip, tip or topple the stack. The number on each crate is its weight.</p><p>I wrote the motion: for every small step the page works out how each of the seven joints moves the fingertips, then solves backwards for the joint speeds it needs.</p>
+      <h2>Where it stops</h2><p>The arm knows where every crate is. A real one would need a camera to find them.</p>
+      <h2>Built with</h2><p>MuJoCo in WebAssembly, damped least-squares inverse kinematics, teach and repeat. <a href="https://github.com/spectracreates/newport/tree/main/src/robots/apps/teach-the-arm.js">Read the code</a> or <a href="/inside/credits.html">see the credits</a>.</p>
+    </dialog>
+    <noscript>This one needs JavaScript, because the robot runs in your browser.</noscript>
   </body>
 </html>

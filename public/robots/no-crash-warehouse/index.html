@@ -3,41 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>No-crash warehouse | Marvel’s robot lab</title>
-    <meta name="description" content="Forty robots, one floor, no crashes. Break one down in the middle of the aisle and watch the rest work around it." />
-    <meta name="theme-color" content="#0a2026" />
+    <title>No-crash warehouse | Oluwayomi Marvellous</title>
+    <meta name="description" content="Forty robots, one floor, no crashes. Forty robot dogs share a warehouse. Break one." />
+    <meta name="theme-color" content="#d3d7da" />
     <meta property="og:title" content="Forty robots, one floor, no crashes." />
-    <meta property="og:description" content="Break one down in the middle of the aisle and watch the rest work around it." />
+    <meta property="og:description" content="Forty robot dogs share a warehouse. Break one." />
     <meta property="og:image" content="https://devmarvel.vercel.app/media/robots/no-crash-warehouse.webp" />
     <meta property="og:url" content="https://devmarvel.vercel.app/robots/no-crash-warehouse/" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/robots/lab.css?v=d7194f32" />
-    <script type="module" src="/robots/js/no-crash-warehouse.js?v=76ad23fb"></script>
+    <link rel="preload" href="/inside/fonts/funnel-500.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/robots/lab.css?v=155db1eb" />
+    <script type="module" src="/robots/js/no-crash-warehouse.js?v=3c23ffce"></script>
   </head>
   <body>
-    <a class="skip" href="#pendant">Skip to controls</a>
-    <header class="bar"><a class="tape" href="/" aria-label="Marvel, home">MARVEL</a><a class="back" href="/work/#robots">All ten robots</a></header>
-    <main>
-      <div class="bay">
-        <div class="floor"><canvas role="img" aria-label="Forty robots, one floor, no crashes. Break one down in the middle of the aisle and watch the rest work around it. Use the controls to run it."></canvas><p class="say" role="status"></p></div>
-        <aside class="pendant" id="pendant" aria-label="Controls">
-          <div class="head"><span class="tape">NO-CRASH WAREHOUSE</span><h1>Forty robots, one floor, no crashes.</h1><p>Break one down in the middle of the aisle and watch the rest work around it.</p></div>
-          <div class="keys"></div>
-          <div class="screen"><dl></dl></div>
-          <div class="dials"></div>
-          <div class="halt"><button class="estop" type="button" aria-pressed="false" aria-label="Emergency stop: freeze or restart all motion"><b>Stop</b></button><p>Emergency stop. Freezes everything. Press again to carry on.</p></div>
-        </aside>
-      </div>
-      <section class="notes">
-        <div><h2>What to do</h2><p>Tap any robot to break it down, or add more until the aisles are packed. White robots are going to a shelf, orange ones are carrying a box to a green dock.</p></div>
-        <div><h2>How it works</h2><p>On every move, the robot that has waited longest chooses first. If someone is in its way, that robot must step aside, and so must anyone in its way. If nobody can move, the first one tries another cell. The method is called PIBT, and two robots can never pick the same cell.</p></div>
-        <div><h2>What is simplified</h2><p>Everyone moves one square at a time, in step. In testing, 63,000 robot moves with random breakdowns gave zero collisions.</p></div>
-      </section>
-      <p class="made">Three.js, multi-agent path finding (PIBT). <a href="https://github.com/spectracreates/newport/tree/main/src/robots/apps/no-crash-warehouse.js">Read the code</a></p>
-      <a class="next" href="/robots/lost-robot/"><span>Next robot</span><strong>It has a map. It has no idea where it is.</strong></a>
-    </main>
-    <noscript><p class="made">This one needs JavaScript, because the robot runs in your browser.</p></noscript>
+    <canvas id="view" role="img" aria-label="Forty robots, one floor, no crashes. Forty robot dogs share a warehouse. Break one."></canvas>
+    <header><a href="/work/#robots">All robots</a><div><button type="button" id="tune" aria-expanded="false" aria-controls="dials">Tune</button><button type="button" id="open">How it works</button><a href="/robots/lost-robot/">Next robot</a></div></header>
+    <main><h1>Forty robots, one floor, no crashes.</h1><p id="say" role="status">Loading.</p><div id="keys"></div></main>
+    <div id="dials" role="group" aria-label="Settings"></div>
+    <dialog id="how" aria-label="How it works"><button type="button" data-close>Close</button>
+      <h2>How it works</h2><p>On every move, the robot that has waited longest chooses first. If someone is in its way, that robot must step aside, and so must anyone in its way. If nobody can move, the first one tries another square. The method is called PIBT, and two robots can never pick the same square.</p><p>In testing, 63,000 robot moves with random breakdowns gave zero collisions.</p>
+      <h2>Where it stops</h2><p>Everyone moves one square at a time, in step. The gait was recorded from the physics engine and played back here, because forty full simulations would melt your phone.</p>
+      <h2>Built with</h2><p>Multi-agent path finding (PIBT), instanced robots, Three.js. <a href="https://github.com/spectracreates/newport/tree/main/src/robots/apps/no-crash-warehouse.js">Read the code</a> or <a href="/inside/credits.html">see the credits</a>.</p>
+    </dialog>
+    <noscript>This one needs JavaScript, because the robot runs in your browser.</noscript>
   </body>
 </html>

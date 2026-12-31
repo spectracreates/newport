@@ -3,41 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Danfo school | Marvel’s robot lab</title>
-    <meta name="description" content="Forty danfos teach themselves to drive. Nobody tells them how. The ones that get furthest have children. Draw them a new road." />
-    <meta name="theme-color" content="#0a2026" />
+    <title>Danfo school | Oluwayomi Marvellous</title>
+    <meta name="description" content="Forty danfos teach themselves to drive. Nobody teaches them. The ones that get furthest have children." />
+    <meta name="theme-color" content="#d3d7da" />
     <meta property="og:title" content="Forty danfos teach themselves to drive." />
-    <meta property="og:description" content="Nobody tells them how. The ones that get furthest have children. Draw them a new road." />
+    <meta property="og:description" content="Nobody teaches them. The ones that get furthest have children." />
     <meta property="og:image" content="https://devmarvel.vercel.app/media/robots/danfo-school.webp" />
     <meta property="og:url" content="https://devmarvel.vercel.app/robots/danfo-school/" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/robots/lab.css?v=d7194f32" />
-    <script type="module" src="/robots/js/danfo-school.js?v=f9c12312"></script>
+    <link rel="preload" href="/inside/fonts/funnel-500.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/robots/lab.css?v=155db1eb" />
+    <script type="module" src="/robots/js/danfo-school.js?v=72f5b8a4"></script>
   </head>
   <body>
-    <a class="skip" href="#pendant">Skip to controls</a>
-    <header class="bar"><a class="tape" href="/" aria-label="Marvel, home">MARVEL</a><a class="back" href="/work/#robots">All ten robots</a></header>
-    <main>
-      <div class="bay">
-        <div class="floor"><canvas role="img" aria-label="Forty danfos teach themselves to drive. Nobody tells them how. The ones that get furthest have children. Draw them a new road. Use the controls to run it."></canvas><p class="say" role="status"></p></div>
-        <aside class="pendant" id="pendant" aria-label="Controls">
-          <div class="head"><span class="tape">DANFO SCHOOL</span><h1>Forty danfos teach themselves to drive.</h1><p>Nobody tells them how. The ones that get furthest have children. Draw them a new road.</p></div>
-          <div class="keys"></div>
-          <div class="screen"><dl></dl></div>
-          <div class="dials"></div>
-          <div class="halt"><button class="estop" type="button" aria-pressed="false" aria-label="Emergency stop: freeze or restart all motion"><b>Stop</b></button><p>Emergency stop. Freezes everything. Press again to carry on.</p></div>
-        </aside>
-      </div>
-      <section class="notes">
-        <div><h2>What to do</h2><p>Watch a few generations, or speed it up. Then draw your own road as one big loop and see whether what they learned still works.</p></div>
-        <div><h2>How it works</h2><p>Each danfo has a tiny brain with 65 numbers in it. It sees five distances and its own speed, and decides how to steer and accelerate. At first the numbers are random and they crash. The best few are copied with small changes, and the next forty try again.</p></div>
-        <div><h2>What is simplified</h2><p>The danfos pass through each other and there is no other traffic. Which, for Lagos, is the least realistic thing on this website.</p></div>
-      </section>
-      <p class="made">Canvas, small neural networks and evolution, no machine learning library. <a href="https://github.com/spectracreates/newport/tree/main/src/robots/apps/danfo-school.js">Read the code</a></p>
-      <a class="next" href="/robots/lagoon-show/"><span>Next robot</span><strong>Type a word. 260 drones spell it.</strong></a>
-    </main>
-    <noscript><p class="made">This one needs JavaScript, because the robot runs in your browser.</p></noscript>
+    <canvas id="view" role="img" aria-label="Forty danfos teach themselves to drive. Nobody teaches them. The ones that get furthest have children."></canvas>
+    <header><a href="/work/#robots">All robots</a><div><button type="button" id="tune" aria-expanded="false" aria-controls="dials">Tune</button><button type="button" id="open">How it works</button><a href="/robots/lagoon-show/">Next robot</a></div></header>
+    <main><h1>Forty danfos teach themselves to drive.</h1><p id="say" role="status">Loading.</p><div id="keys"></div></main>
+    <div id="dials" role="group" aria-label="Settings"></div>
+    <dialog id="how" aria-label="How it works"><button type="button" data-close>Close</button>
+      <h2>How it works</h2><p>Each danfo has a tiny brain with 65 numbers in it. It sees five distances and its own speed, and decides how to steer and accelerate. At first the numbers are random and they crash. The best few are copied with small changes, and the next forty try again.</p>
+      <h2>Where it stops</h2><p>The danfos pass through each other and there is no other traffic. Which, for Lagos, is the least realistic thing on this website.</p>
+      <h2>Built with</h2><p>Small neural networks and evolution, no machine learning library, Three.js. <a href="https://github.com/spectracreates/newport/tree/main/src/robots/apps/danfo-school.js">Read the code</a> or <a href="/inside/credits.html">see the credits</a>.</p>
+    </dialog>
+    <noscript>This one needs JavaScript, because the robot runs in your browser.</noscript>
   </body>
 </html>

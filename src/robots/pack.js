@@ -1,0 +1,10 @@
+// Robot dogs, one or many, walking with a gait recorded from the physics engine.
+import { THREE, pack, get, metal } from "./stage.js";
+export async function dogs(S, n, { near = false, tint, shadow = false } = {}) {
+  const [geo, clip] = await Promise.all([pack(near ? "go1" : "go1far", tint), get("/phys/dog.json")]), mat = metal(S), ids = clip.names, M = new THREE.Matrix4(), B = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), O = new THREE.Vector3(1, 1, 1), Z = new THREE.Vector3(0, 0, 1), F = clip.walk.f, ST = clip.stand.f[0];
+  const parts = ids.map((k) => { const m = new THREE.InstancedMesh(geo[k], mat, n); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = near; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); S.world.add(m); return m; }), wk = new Float32Array(n), ph = new Float32Array(n), one = new Float32Array(ids.length * 7);
+  // x, y, heading, metres moved since last time, seconds since last time
+  const set = (i, x, y, a, step, dt, z = 0) => { on[i] = 1; const v = dt > 0 ? step / dt : 0, w = Math.min(1, v / 0.35); wk[i] += (w - wk[i]) * Math.min(1, dt * 9); ph[i] += dt * 50 * (0.75 + 0.45 * Math.min(2, v / clip.walk.v)); const f = ph[i] % F.length, k = Math.floor(f), u = f - k, A = F[k], C = F[(k + 1) % F.length], q = wk[i]; for (let j = 0; j < one.length; j++) one[j] = (A[j] + (C[j] - A[j]) * u) * q + ST[j] * (1 - q); B.compose(P.set(x, y, z), Q.setFromAxisAngle(Z, a), O); parts.forEach((m, b) => { const o = b * 7; M.compose(P.set(one[o], one[o + 1], one[o + 2]), Q.set(one[o + 4], one[o + 5], one[o + 6], one[o + 3]).normalize(), O).premultiply(B); m.setMatrixAt(i, M); }); };
+  const on = new Uint8Array(n).fill(1), hide = (i) => { on[i] = 0; M.makeScale(0, 0, 0); parts.forEach((m) => m.setMatrixAt(i, M)); }, paint = (i, c) => parts[0].setColorAt(i, c), flush = () => parts.forEach((m) => { m.visible = on.includes(1); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+  return { set, hide, paint, flush, parts };
+}

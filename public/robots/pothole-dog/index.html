@@ -3,41 +3,31 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Pothole dog | Marvel’s robot lab</title>
-    <meta name="description" content="A robot dog for Lagos roads. It picks every step so no foot lands in a pothole. Shove it and it catches itself." />
-    <meta name="theme-color" content="#0a2026" />
-    <meta property="og:title" content="A robot dog for Lagos roads." />
-    <meta property="og:description" content="It picks every step so no foot lands in a pothole. Shove it and it catches itself." />
+    <title>Pothole dog | Oluwayomi Marvellous</title>
+    <meta name="description" content="A robot dog on a road in Mushin. It cannot see the potholes. It feels them." />
+    <meta name="theme-color" content="#d3d7da" />
+    <meta property="og:title" content="A robot dog on a road in Mushin." />
+    <meta property="og:description" content="It cannot see the potholes. It feels them." />
     <meta property="og:image" content="https://devmarvel.vercel.app/media/robots/pothole-dog.webp" />
     <meta property="og:url" content="https://devmarvel.vercel.app/robots/pothole-dog/" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/robots/lab.css?v=d7194f32" />
-    <script type="module" src="/robots/js/pothole-dog.js?v=0097ff74"></script>
+    <link rel="preload" href="/inside/fonts/funnel-500.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/robots/lab.css?v=155db1eb" />
+    <script type="module" src="/robots/js/pothole-dog.js?v=b464cebc"></script>
   </head>
   <body>
-    <a class="skip" href="#pendant">Skip to controls</a>
-    <header class="bar"><a class="tape" href="/" aria-label="Marvel, home">MARVEL</a><a class="back" href="/work/#robots">All ten robots</a></header>
-    <main>
-      <div class="bay">
-        <div class="floor"><canvas role="img" aria-label="A robot dog for Lagos roads. It picks every step so no foot lands in a pothole. Shove it and it catches itself. Use the controls to run it."></canvas><p class="say" role="status"></p></div>
-        <aside class="pendant" id="pendant" aria-label="Controls">
-          <div class="head"><span class="tape">POTHOLE DOG</span><h1>A robot dog for Lagos roads.</h1><p>It picks every step so no foot lands in a pothole. Shove it and it catches itself.</p></div>
-          <div class="keys"></div>
-          <div class="screen"><dl></dl></div>
-          <div class="dials"></div>
-          <div class="halt"><button class="estop" type="button" aria-pressed="false" aria-label="Emergency stop: freeze or restart all motion"><b>Stop</b></button><p>Emergency stop. Freezes everything. Press again to carry on.</p></div>
-        </aside>
-      </div>
-      <section class="notes">
-        <div><h2>What to do</h2><p>Tap the road to send it there. Tap the dog, or press Shove it, to knock it sideways. The orange rings show where the next two feet are going.</p></div>
-        <div><h2>How it works</h2><p>Two feet stay planted while the other two swing. The next step is placed ahead of the body, further out the faster the body is moving, which is how it catches itself after a shove. If that spot is a pothole, it searches outwards for the nearest safe ground.</p></div>
-        <div><h2>What is simplified</h2><p>The legs and steps are worked out properly, but the body’s balance is a simple model, not full physics. It also knows where every pothole is.</p></div>
-      </section>
-      <p class="made">Three.js, trot gait, foothold search, leg inverse kinematics. <a href="https://github.com/spectracreates/newport/tree/main/src/robots/apps/pothole-dog.js">Read the code</a></p>
-      <a class="next" href="/robots/harmattan-hover/"><span>Next robot</span><strong>Keep a drone still in harmattan wind.</strong></a>
-    </main>
-    <noscript><p class="made">This one needs JavaScript, because the robot runs in your browser.</p></noscript>
+    <canvas id="view" role="img" aria-label="A robot dog on a road in Mushin. It cannot see the potholes. It feels them."></canvas>
+    <header><a href="/work/#robots">All robots</a><div><button type="button" id="tune" aria-expanded="false" aria-controls="dials">Tune</button><button type="button" id="open">How it works</button><a href="/robots/harmattan-hover/">Next robot</a></div></header>
+    <main><h1>A robot dog on a road in Mushin.</h1><p id="say" role="status">Loading.</p><div id="keys"></div></main>
+    <div id="dials" role="group" aria-label="Settings"></div>
+    <dialog id="how" aria-label="How it works"><button type="button" data-close>Close</button>
+      <h2>How it works</h2><p>This is the Unitree Go1. The body, motors, weights and contacts run in MuJoCo, the physics engine robotics labs use, compiled to run inside this page.</p><p>It has no camera. When a foot drops into a hole, the body tilts, the network feels the tilt and the legs answer within a fiftieth of a second.</p>
+      <h2>What I did, and what I did not</h2><p>The walking network is from MuJoCo Playground. The road, the potholes, the steering and the code that runs the network in your browser are mine.</p>
+      <h2>The street</h2><p>The street behind it is real: “A road in Mushin, Lagos”, photographed in 2017 by Kaizenify, from Wikimedia Commons, under CC BY-SA 4.0. I cropped and sharpened it. The patch of road under the dog is modelled, so the feet have something to stand on.</p>
+      <h2>Where it stops</h2><p>The water is only for looks. It does not slow the feet down. At the default depth it crossed all 12 random roads in my automated test. Turn the depth up and it starts to lose.</p>
+      <h2>Built with</h2><p>MuJoCo in WebAssembly, learned locomotion, live height map. <a href="https://github.com/spectracreates/newport/tree/main/src/robots/apps/pothole-dog.js">Read the code</a> or <a href="/inside/credits.html">see the credits</a>.</p>
+    </dialog>
+    <noscript>This one needs JavaScript, because the robot runs in your browser.</noscript>
   </body>
 </html>
