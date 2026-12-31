@@ -7,3 +7,11 @@ Personal portfolio of Oluwayomi Marvellous. Static site: everything served lives
 - `node src/robots/build.mjs` builds the ten robot pages in `public/robots/`. Each robot's logic is in `src/robots/engines/`, its drawing in `src/robots/apps/`, and its words in `src/robots/list.mjs`
 - `public/deck.js` is the emergency stop, the order box and the line-following floor robot
 - `src/world/world.js` is the 3D workshop (Three.js). Rebuild it with `npx esbuild src/world/world.js --bundle --minify --format=iife --target=es2020 --outfile=public/world.js` after `npm i --no-save three@0.188.0 esbuild`
+
+## Inside Marvellous (`/inside/`)
+
+One continuous 3D world with its own design, separate from `DESIGN.md`. Source is in `src/inside/`, output in `public/inside/`.
+
+- Rebuild: `npm i --no-save three@0.188.0 esbuild`, then `npx esbuild src/inside/main.js --bundle --minify --format=esm --target=es2020 --outfile=public/inside/main.js`
+- Books: edit `public/inside/books.json`. The newest title goes first. No rebuild needed.
+- Distractions live in the `EV` object in `src/inside/main.js`.
