@@ -2,7 +2,7 @@
 import * as THREE from "three";
 const M = THREE.Matrix4, V3 = THREE.Vector3, Q = THREE.Quaternion;
 export async function load() {
-  const get = async (u, k) => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r[k](); };
+  const get = async (u, k) => { const r = await fetch("/inside/" + u); if (!r.ok) throw new Error(u); return r[k](); };
   const [R, motion, hb, cb, fb] = await Promise.all([get("robot.json", "json"), get("motion.json", "json"), get("hero.bin", "arrayBuffer"), get("crowd.bin", "arrayBuffer"), get("far.bin", "arrayBuffer")]);
   const bodies = R.bodies.map((b) => ({ ...b, rest: new M().compose(new V3(...b.pos), new Q(b.q[1], b.q[2], b.q[3], b.q[0]), new V3(1, 1, 1)), axis: b.ax && new V3(...b.ax) })), id = Object.fromEntries(bodies.map((b, i) => [b.n.replace("_link", ""), i]));
   // join parts that move together and share a finish

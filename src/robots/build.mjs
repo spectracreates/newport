@@ -28,7 +28,7 @@ ROBOTS.forEach((r, i) => {
   </head>
   <body>
     <a class="skip" href="#pendant">Skip to controls</a>
-    <header class="bar"><a class="tape" href="/" aria-label="Marvel, home">MARVEL</a><a class="back" href="/#robots">All ten robots</a></header>
+    <header class="bar"><a class="tape" href="/" aria-label="Marvel, home">MARVEL</a><a class="back" href="/work/#robots">All ten robots</a></header>
     <main>
       <div class="bay">
         <div class="floor"><canvas role="img" aria-label="${esc(r.title + " " + r.line)} Use the controls to run it."></canvas><p class="say" role="status"></p></div>
