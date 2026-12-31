@@ -1,6 +1,6 @@
 // Shared look for the 3D projects: metal, paint, light and a camera you can drag.
 import * as THREE from "three"; import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"; import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { C, clock, mini } from "./lab.js";
+import { C, clock, mini, ui } from "./lab.js";
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const paint = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.12, ...o });
 export const steel = (color = "#5b6669", o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.34, metalness: 0.85, ...o });
@@ -9,8 +9,15 @@ export const rbox = (w, h, d, r = 0.05) => new RoundedBoxGeometry(w, h, d, 3, Ma
 export function mesh(geo, mat, x = 0, y = 0, z = 0, parent) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = !mat.isMeshBasicMaterial; if (parent) parent.add(m); return m; }
 const UP = V(0, 1, 0), D = V(0, 0, 0);
 export function span(m, a, b) { m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(UP, D.copy(b).sub(a).normalize()); }
+// No 3D on this device: show a picture of the robot and say so, instead of an empty box.
+function start3d(canvas) {
+  try { return new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); } catch (e) {
+    const id = location.pathname.split("/").filter(Boolean).pop(); document.documentElement.classList.add("no-gl"); canvas.parentElement.style.backgroundImage = `url("/media/robots/${id}.webp")`;
+    ui.say("This robot needs 3D graphics, and this browser has them switched off. This is a picture. The flat ones, like Shove Me, will still run."); throw e;
+  }
+}
 export function stage3d({ look = [0, 1, 0], dist = 11, yaw = 0.6, pitch = 0.5, fov = 38, bg = C.night, fog = [18, 46], shadow = 9, min = 0.12, wide = 1.3 } = {}) {
-  const canvas = document.querySelector(".floor canvas"), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 400);
+  const canvas = document.querySelector(".floor canvas"), renderer = start3d(canvas), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 400);
   scene.background = new THREE.Color(bg); if (fog) scene.fog = new THREE.Fog(bg, ...fog); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
   const sun = new THREE.DirectionalLight("#ffd9a8", 2.6); sun.position.set(-7, 13, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -shadow, right: shadow, top: shadow, bottom: -shadow, near: 1, far: 40 }); scene.add(sun, sun.target); const rim = new THREE.DirectionalLight(C.sky, 1.1); rim.position.set(8, 5, -9); scene.add(rim);
