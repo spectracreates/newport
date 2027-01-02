@@ -23,6 +23,8 @@ typography:
 ## Overview
 Every page is one full-screen place: the studio (front page), the library, the hall (/work/), and ten robot rooms (/robots/). No cards, no boxes, no scrolling text. Words sit bottom left, settings bottom right, and everything else belongs to the robot.
 
+The one exception is /websites/, the sales page: it scrolls, because a buyer needs prices, proof and answers in one pass. Same typeface, colours and robot.
+
 ## Do
 - Use real robot bodies, recorded or live physics, real screenshots and real photographs, and credit them.
 - Say what is real and what stops being real, behind "How it works".
